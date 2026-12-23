@@ -461,9 +461,9 @@ function Dashboard({ me }: { me: Me }) {
             ) : (
               <ul className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
                 {shown.slice(0, 6).map(c => (
-                  <li key={c.id}>
+                  <li key={c.id} className="min-w-0">
                     <motion.div whileHover={{ y: -4 }}>
-                      <Link href={`/cursos/${c.id}`} className="grid gap-2">
+                      <Link href={`/cursos/${c.id}`} className="grid grid-cols-1 gap-2">
                         <span
                           className={`art ${tone(c.id)} relative grid place-items-center h-40 rounded-2xl overflow-hidden`}
                         >
@@ -483,7 +483,7 @@ function Dashboard({ me }: { me: Me }) {
                               .filter(Boolean)
                               .join(', ') || 'Sem turma'}
                           </span>
-                          <b className="block truncate">{c.title}</b>
+                          <b className="line-clamp-2 break-words">{c.title}</b>
                         </span>
                       </Link>
                     </motion.div>
@@ -614,7 +614,7 @@ function Dashboard({ me }: { me: Me }) {
                     : `${doneOf(featured)} feitas`}
                 </span>
               </div>
-              <div className="relative grid gap-3">
+              <div className="relative grid grid-cols-1 gap-3">
                 <div>
                   <p className="text-sm opacity-85">
                     {teacher ? 'Curso em destaque' : 'Continue de onde parou'}

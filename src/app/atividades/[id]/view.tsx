@@ -1,6 +1,7 @@
 'use client';
 import { ask } from '@/components/confirm';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
+import { EditActivity } from '@/components/actions';
 import { useEffect } from 'react';
 import { Download, FileText, Trash2 } from 'lucide-react';
 import { toast } from '@/components/toast';
@@ -20,6 +21,7 @@ function Activity({ me }: { me: Me }) {
   const { id } = useParams<{ id: string }>();
   const { data, error, reload } = useLoad(`activities/${id}`);
   const teacher = me.role !== 'STUDENT';
+  const router = useRouter();
   // o professor vê novas entregas sem recarregar a página
   useEffect(() => {
     if (!teacher) return;
@@ -48,6 +50,34 @@ function Activity({ me }: { me: Me }) {
             data.submission?.grade,
             !!data.submission?.returnedAt,
           )}
+        {teacher && (
+          <>
+            <EditActivity activity={data} onDone={reload} />
+            <Button
+              className="btn danger"
+              onClick={async () => {
+                if (
+                  await ask({
+                    title: 'Excluir atividade',
+                    text: `Excluir “${data.title}”? Os arquivos, as entregas e as notas são apagados. Não dá para desfazer.`,
+                    action: 'Excluir',
+                    danger: true,
+                  })
+                )
+                  await api(`activities/${id}`, 'DELETE').then(
+                    () => {
+                      toast('Atividade excluída.');
+                      router.push('/atividades');
+                    },
+                    e => toast(e.message, false),
+                  );
+              }}
+            >
+              <Trash2 size={16} />
+              Excluir atividade
+            </Button>
+          </>
+        )}
       </PageHeader>
       {data.description && (
         <Panel title="Instruções">

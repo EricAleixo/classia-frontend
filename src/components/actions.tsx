@@ -1,8 +1,8 @@
 'use client';
 import Dialog from './dialog';
 import { Button } from './motion';
-import { useState } from 'react';
-import { BookOpen, ClipboardList, KeyRound, Pencil, Radio, Users } from 'lucide-react';
+import { ReactNode, useState } from 'react';
+import { BookOpen, ClipboardList, KeyRound, LucideIcon, Pencil, Radio, Users } from 'lucide-react';
 import CoverPicker from './cover-picker';
 import { api, upload, useLoad } from '@/lib/api';
 import FilesPicker from './files-picker';
@@ -243,6 +243,112 @@ export const AddCourses = ({
       </div>
     </Form>
   </Modal>
+);
+
+// botão que abre um formulário de edição já preenchido
+function EditButton({
+  label,
+  hint,
+  icon,
+  color,
+  children,
+}: {
+  label: string;
+  hint: string;
+  icon: LucideIcon;
+  color: string;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button className="btn ghost" onClick={() => setOpen(true)}>
+        <Pencil size={16} />
+        {label}
+      </Button>
+      {open && (
+        <Dialog title={label} hint={hint} icon={icon} color={color} onClose={() => setOpen(false)}>
+          {() => children}
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+export const EditClassroom = ({ room, onDone }: { room: any; onDone: () => void }) => (
+  <EditButton label="Editar turma" hint={room.name} icon={Users} color="tone-0">
+    <Form
+      submit="Salvar"
+      done="Turma atualizada."
+      onSubmit={async d => {
+        await api(`classrooms/${room.id}`, 'PATCH', {
+          name: d.get('name'),
+          description: d.get('description'),
+        });
+        onDone();
+      }}
+    >
+      <label>
+        Nome da turma
+        <input
+          name="name"
+          required
+          minLength={2}
+          maxLength={80}
+          defaultValue={room.name}
+          className="field"
+        />
+      </label>
+      <label>
+        Descrição (opcional)
+        <input
+          name="description"
+          maxLength={500}
+          defaultValue={room.description ?? ''}
+          className="field"
+        />
+      </label>
+    </Form>
+  </EditButton>
+);
+
+export const EditActivity = ({ activity, onDone }: { activity: any; onDone: () => void }) => (
+  <EditButton label="Editar atividade" hint={activity.title} icon={ClipboardList} color="tone-3">
+    <Form
+      submit="Salvar"
+      done="Atividade atualizada."
+      onSubmit={async d => {
+        await api(`activities/${activity.id}`, 'PATCH', {
+          title: d.get('title'),
+          description: d.get('description'),
+          ...(d.get('dueAt') ? { dueAt: new Date(String(d.get('dueAt'))).toISOString() } : {}),
+        });
+        onDone();
+      }}
+    >
+      <label>
+        Título
+        <input
+          name="title"
+          required
+          minLength={2}
+          maxLength={120}
+          defaultValue={activity.title}
+          className="field"
+        />
+      </label>
+      <label>
+        Instruções (opcional)
+        <textarea
+          name="description"
+          maxLength={2000}
+          defaultValue={activity.description ?? ''}
+          className="field"
+        />
+      </label>
+      <DateTimeField name="dueAt" label="Prazo (opcional)" defaultValue={activity.dueAt} />
+    </Form>
+  </EditButton>
 );
 
 type Named = { id: string; name?: string; title?: string };

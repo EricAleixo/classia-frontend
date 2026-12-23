@@ -2,13 +2,13 @@
 import { ask } from '@/components/confirm';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { BookOpen, ClipboardList, Users } from 'lucide-react';
+import { BookOpen, ClipboardList, Trash2, Users } from 'lucide-react';
 import Switch from '@/components/switch';
 import { Copy, Link2 } from 'lucide-react';
 import { Me, api, useLoad } from '@/lib/api';
 import { Empty, Failure, Form, Loading, PageHeader, Panel, Shell } from '@/components/ui';
 import { toast } from '@/components/toast';
-import { AddCourses, NewActivity, NewCourse } from '@/components/actions';
+import { AddCourses, EditClassroom, NewActivity, NewCourse } from '@/components/actions';
 import { ActivityBlock, CourseCards } from '@/components/cards';
 import { Avatar, Button } from '@/components/motion';
 
@@ -53,6 +53,30 @@ function Room({ me }: { me: Me }) {
   return (
     <>
       <PageHeader crumbs={[['/turmas', 'Turmas']]} title={data.name} subtitle={data.description}>
+        {teacher && (
+          <>
+            <EditClassroom room={data} onDone={reload} />
+            <Button
+              className="btn danger"
+              onClick={async () => {
+                if (
+                  await ask({
+                    title: 'Excluir turma',
+                    text: `Excluir “${data.name}”? As atividades da turma, as entregas dos alunos e as aulas ao vivo só dela são apagadas. Os cursos e as gravações continuam. Não dá para desfazer.`,
+                    action: 'Excluir',
+                    danger: true,
+                  })
+                )
+                  await api(`classrooms/${id}`, 'DELETE').then(() => {
+                    location.href = '/turmas';
+                  }, fail);
+              }}
+            >
+              <Trash2 size={16} />
+              Excluir turma
+            </Button>
+          </>
+        )}
         {!teacher && (
           <Button
             className="btn danger"

@@ -351,6 +351,31 @@ export const EditActivity = ({ activity, onDone }: { activity: any; onDone: () =
   </EditButton>
 );
 
+export const EditCourse = ({ course, onDone }: { course: any; onDone: () => void }) => (
+  <EditButton label="Editar curso" hint={course.title} icon={BookOpen} color="tone-1">
+    <Form
+      submit="Salvar"
+      done="Curso atualizado."
+      onSubmit={async d => {
+        await api(`courses/${course.id}`, 'PATCH', { title: d.get('title') });
+        onDone();
+      }}
+    >
+      <label>
+        Nome do curso
+        <input
+          name="title"
+          required
+          minLength={2}
+          maxLength={120}
+          defaultValue={course.title}
+          className="field"
+        />
+      </label>
+    </Form>
+  </EditButton>
+);
+
 type Named = { id: string; name?: string; title?: string };
 
 export const NewActivity = ({

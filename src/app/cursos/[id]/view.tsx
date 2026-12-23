@@ -1,14 +1,17 @@
 'use client';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
+import { ask } from '@/components/confirm';
+import { Button } from '@/components/motion';
+import { toast } from '@/components/toast';
 import { useState } from 'react';
-import { BookOpen, CheckCircle2, ClipboardList, Circle } from 'lucide-react';
+import { BookOpen, CheckCircle2, ClipboardList, Circle, Trash2 } from 'lucide-react';
 import Switch from '@/components/switch';
 import { NewLesson } from '@/components/new-lesson';
 import { Me, api, useLoad } from '@/lib/api';
 import { Cover } from '@/components/cards';
 import ImageInput from '@/components/image-input';
-import { CourseRooms, NewActivity } from '@/components/actions';
+import { CourseRooms, EditCourse, NewActivity } from '@/components/actions';
 import { ActivityBlock } from '@/components/cards';
 import { tone } from '@/lib/format';
 import { Empty, Failure, Form, Loading, PageHeader, Panel, Progress, Shell } from '@/components/ui';
@@ -19,6 +22,7 @@ export default function Page() {
 
 function Course({ me }: { me: Me }) {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const [view, setView] = useState('aulas');
   const { data, error, reload } = useLoad(`courses/${id}`);
   const activities = useLoad<any[]>('activities');
@@ -45,6 +49,34 @@ function Course({ me }: { me: Me }) {
               activities.reload();
             }}
           />
+        )}
+        {teacher && (
+          <>
+            <EditCourse course={data} onDone={reload} />
+            <Button
+              className="btn danger"
+              onClick={async () => {
+                if (
+                  await ask({
+                    title: 'Excluir curso',
+                    text: `Excluir “${data.title}”? Os módulos, aulas, vídeos, materiais, o progresso dos alunos e as atividades do curso, com entregas e notas, são apagados. Turmas, aulas ao vivo e gravações continuam. Não dá para desfazer.`,
+                    action: 'Excluir',
+                    danger: true,
+                  })
+                )
+                  await api(`courses/${id}`, 'DELETE').then(
+                    () => {
+                      toast('Curso excluído.');
+                      router.push('/cursos');
+                    },
+                    e => toast(e.message, false),
+                  );
+              }}
+            >
+              <Trash2 size={16} />
+              Excluir curso
+            </Button>
+          </>
         )}
         {!teacher && next && (
           <Link href={`/aulas/${next.id}`} className="btn">

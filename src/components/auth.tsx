@@ -1,25 +1,9 @@
 'use client';
 import { Button } from './motion';
 import { useState } from 'react';
-import {
-  Check,
-  ClipboardList,
-  Eye,
-  EyeOff,
-  GraduationCap,
-  Play,
-  Presentation,
-  Radio,
-  Users,
-} from 'lucide-react';
+import { Check, Eye, EyeOff, GraduationCap, Play, Presentation, Users } from 'lucide-react';
 import { api, save } from '@/lib/api';
 import { Form, Logo } from './ui';
-
-const features = [
-  [Play, 'Cursos em módulos, com vídeo e material de apoio'],
-  [Radio, 'Aulas ao vivo com a turma, direto no navegador'],
-  [ClipboardList, 'Atividades com prazo, entrega, nota e comentário'],
-] as const;
 
 // miniatura ilustrativa da tela de aula
 const Preview = () => (
@@ -71,20 +55,7 @@ export default function Auth({ invite = false }: { invite?: boolean }) {
     <main className="min-h-screen grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] bg-card">
       <section className="hidden lg:flex flex-col justify-between gap-10 bg-brand text-white p-10 xl:p-14">
         <img src="/horizontal-escuro.svg" alt="Classia" className="h-11 self-start" />
-        <div className="grid gap-9 w-full max-w-xl mx-auto">
-          <div className="grid gap-5">
-            <p className="font-display font-bold text-4xl xl:text-5xl leading-[1.08] tracking-tight text-balance">
-              Seu curso inteiro em um só lugar.
-            </p>
-            <ul className="grid gap-2.5 text-[#d3e4dc]">
-              {features.map(([Icon, text]) => (
-                <li key={text} className="flex items-center gap-3">
-                  <Icon size={18} className="flex-none text-accent" />
-                  {text}
-                </li>
-              ))}
-            </ul>
-          </div>
+        <div className="w-full max-w-xl mx-auto">
           <Preview />
         </div>
         <p className="text-sm text-[#b9d2c8]">Aprender é melhor juntos.</p>

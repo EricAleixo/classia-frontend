@@ -49,7 +49,7 @@ export default function Search() {
   return (
     <form
       role="search"
-      className="relative flex-1 max-w-md min-w-0"
+      className="relative flex-1 max-w-lg min-w-0"
       onBlur={e => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
@@ -69,9 +69,9 @@ export default function Search() {
         ref={input}
         type="search"
         aria-label="Buscar na plataforma"
-        placeholder="Buscar (Ctrl+K)"
+        placeholder="Buscar cursos, turmas, atividades…"
         autoComplete="off"
-        className="field !pl-9 !border-border"
+        className="field !pl-9 !border-transparent !bg-background"
         value={q}
         onChange={e => {
           setQ(e.target.value);
@@ -80,7 +80,7 @@ export default function Search() {
         onFocus={load}
       />
       {open && q.trim() && (
-        <ul className="panel absolute inset-x-0 top-full mt-1 p-1 shadow-lg">
+        <ul className="popover absolute inset-x-0 top-full mt-2">
           {!found ? (
             <li className="row text-muted">Buscando…</li>
           ) : found.length === 0 ? (

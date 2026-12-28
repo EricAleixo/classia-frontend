@@ -2,12 +2,13 @@
 import { useId } from 'react';
 import { motion } from 'framer-motion';
 
-// alternador: a pílula desliza até a opção escolhida
+// alternador: o marcador desliza até a opção escolhida. `line` = abas de página, sublinhadas
 export default function Switch({
   label,
   options,
   value,
   onChange,
+  line,
 }: {
   label: string;
   options: {
@@ -18,25 +19,25 @@ export default function Switch({
   }[];
   value: string;
   onChange: (v: string) => void;
+  line?: boolean;
 }) {
   const id = useId();
   return (
-    <div role="group" aria-label={label} className="tabs">
+    <div role="group" aria-label={label} className={line ? 'tabs line' : 'tabs'}>
       {options.map(({ value: v, label: text, icon: Icon, count }) => {
         const on = v === value;
         return (
           <motion.button
             key={v}
             type="button"
-            whileTap={{ scale: 0.95 }}
             aria-pressed={on}
             onClick={() => onChange(v)}
-            className={`tab flex items-center gap-2 ${on ? '!text-white !bg-transparent' : ''}`}
+            className="tab"
           >
             {on && (
               <motion.span
                 layoutId={id}
-                className="absolute inset-0 rounded-xl bg-[#7652C8]"
+                className="thumb"
                 transition={{ type: 'spring', stiffness: 450, damping: 36 }}
               />
             )}
@@ -46,11 +47,7 @@ export default function Switch({
               </span>
             )}
             <span className="relative">{text}</span>
-            {!!count && (
-              <span className="relative rounded-full bg-white/20 px-1.5 text-xs tabular-nums">
-                {count}
-              </span>
-            )}
+            {!!count && <span className="count">{count}</span>}
           </motion.button>
         );
       })}

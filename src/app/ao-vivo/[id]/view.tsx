@@ -17,7 +17,6 @@ import {
   Square,
   Trash2,
   Users,
-  Video,
 } from 'lucide-react';
 import { status } from '@/components/status';
 import Room from '@/components/room';
@@ -141,25 +140,20 @@ function Live({ me }: { me: Me }) {
               }}
             />
           ) : (
-            <section className="next-head rounded-3xl border border-border min-h-80 md:min-h-[26rem] grid place-items-center text-center p-6 relative overflow-hidden">
-              <Video
-                aria-hidden
-                className="absolute -right-10 -bottom-12 size-64 opacity-[.07] -rotate-12"
-                strokeWidth={1.2}
-              />
+            <section className="hero min-h-80 md:min-h-[26rem] grid place-items-center text-center p-6 ">
               <div className="relative grid gap-4 justify-items-center">
                 <span
-                  className={`art ${live ? 'tone-4' : ended ? 'tone-2' : 'tone-0'} grid place-items-center size-20 rounded-full`}
+                  className={`grid place-items-center size-20 rounded-full ${live ? 'bg-[#C2413A]' : 'bg-white/12'}`}
                 >
                   <Icon size={34} />
                 </span>
                 <div>
                   <h2 className="!text-2xl md:!text-3xl">{headline}</h2>
-                  <p className="opacity-80 mt-1">{help}</p>
+                  <p className="soft mt-1">{help}</p>
                 </div>
                 {teacher && data.status === 'SCHEDULED' && (
                   <Button
-                    className="btn light"
+                    className="btn accent"
                     onClick={() => run(() => api(`live/${id}/start`, 'POST'))}
                   >
                     <Play size={18} />
@@ -167,7 +161,7 @@ function Live({ me }: { me: Me }) {
                   </Button>
                 )}
                 {live && (
-                  <Button className="btn light" onClick={enter}>
+                  <Button className="btn accent" onClick={enter}>
                     <LogIn size={18} />
                     Entrar na sala
                   </Button>
@@ -176,7 +170,7 @@ function Live({ me }: { me: Me }) {
             </section>
           )}
           {teacher && (
-            <section className="rounded-3xl bg-card border border-border p-5 md:p-6 grid gap-4">
+            <section className="rounded-2xl bg-card border border-border p-5 md:p-6 grid gap-4">
               <Recorder
                 title={data.title}
                 liveId={id}
@@ -189,7 +183,7 @@ function Live({ me }: { me: Me }) {
         </div>
 
         <aside className="grid gap-4 min-w-0 md:grid-cols-2 xl:grid-cols-1 items-start">
-          <section className="rounded-3xl bg-card border border-border p-5 grid gap-4">
+          <section className="rounded-2xl bg-card border border-border p-5 grid gap-4">
             <ol aria-label="Andamento da aula" className="grid grid-cols-3 gap-2 text-xs">
               {['Agendada', 'Ao vivo', 'Encerrada'].map((label, i) => (
                 <li
@@ -197,7 +191,9 @@ function Live({ me }: { me: Me }) {
                   aria-current={i === step ? 'step' : undefined}
                   className="grid gap-1.5"
                 >
-                  <span className={`h-1.5 rounded-full ${i <= step ? 'seg-a' : 'hatch'}`} />
+                  <span
+                    className={`h-1.5 rounded-full ${i <= step ? 'bg-solid dark:bg-primary' : 'bg-secondary'}`}
+                  />
                   <span className={i === step ? 'font-semibold' : 'text-muted'}>{label}</span>
                 </li>
               ))}
@@ -226,7 +222,7 @@ function Live({ me }: { me: Me }) {
               ).map(([I, color, label, value]) => (
                 <li key={label} className="flex items-center gap-3">
                   <span
-                    className={`art ${color} grid place-items-center size-10 flex-none rounded-xl`}
+                    className={`chip ${color} grid place-items-center size-10 flex-none rounded-xl`}
                   >
                     <I size={18} />
                   </span>

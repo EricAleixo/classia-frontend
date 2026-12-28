@@ -75,7 +75,12 @@ export default function Pdf({ url }: { url: string }) {
       ) : (
         <>
           {!doc && <div className="skeleton aspect-[3/4]" />}
-          <canvas ref={canvas} className={doc ? 'w-full rounded-xl bg-white' : 'hidden'} />
+          <canvas
+            ref={canvas}
+            className={
+              doc ? 'w-full max-w-4xl mx-auto rounded-lg border border-border bg-white' : 'hidden'
+            }
+          />
         </>
       )}
     </div>

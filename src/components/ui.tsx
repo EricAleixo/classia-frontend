@@ -16,6 +16,8 @@ import {
   LogOut,
   Menu,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Radio,
   Settings,
@@ -35,53 +37,52 @@ import { toast } from './toast';
 
 export const Logo = () => (
   <>
-    <img src="/horizontal-principal.svg" alt="Classia" className="h-8 dark:hidden" />
-    <img src="/horizontal-escuro.svg" alt="Classia" className="hidden h-8 dark:block" />
+    <img src="/horizontal-principal.svg" alt="Classia" className="h-9 dark:hidden" />
+    <img src="/horizontal-escuro.svg" alt="Classia" className="hidden h-9 dark:block" />
   </>
 );
 
+const links = {
+  painel: ['/', 'Início', LayoutDashboard, []],
+  cursos: ['/cursos', 'Cursos', BookOpen, ['/cursos', '/aulas']],
+  turmas: ['/turmas', 'Turmas', Users, ['/turmas']],
+  atividades: ['/atividades', 'Atividades', ClipboardList, ['/atividades']],
+  materiais: ['/materiais', 'Materiais', FolderOpen, ['/materiais']],
+  calendario: ['/calendario', 'Calendário', CalendarDays, ['/calendario']],
+  aoVivo: ['/ao-vivo', 'Ao vivo', Radio, ['/ao-vivo']],
+  perfil: ['/perfil', 'Meu perfil', UserRound, ['/perfil']],
+  ajustes: ['/configuracoes', 'Configurações', Settings, ['/configuracoes']],
+} as const;
+
 const sections = [
-  ['Início', ['/']],
-  ['Ensino', ['/turmas', '/cursos', '/atividades', '/materiais']],
-  ['Agenda', ['/calendario', '/ao-vivo']],
+  ['', [links.painel]],
+  ['Aprendizado', [links.cursos, links.turmas, links.atividades, links.materiais]],
+  ['Agenda', [links.calendario, links.aoVivo]],
 ] as const;
 
-const links = [
-  ['/', 'Painel', LayoutDashboard, []],
-  ['/turmas', 'Turmas', Users, ['/turmas']],
-  ['/cursos', 'Cursos', BookOpen, ['/cursos', '/aulas']],
-  ['/atividades', 'Atividades', ClipboardList, ['/atividades']],
-  ['/calendario', 'Calendário', CalendarDays, ['/calendario']],
-  ['/ao-vivo', 'Ao vivo', Radio, ['/ao-vivo']],
-  ['/materiais', 'Materiais', FolderOpen, ['/materiais']],
-] as const;
+type NavLink = (typeof links)[keyof typeof links];
 
 export const roles = { ADMIN: 'Administrador', TEACHER: 'Professor', STUDENT: 'Aluno' };
 
+const active = (path: string, [href, , , under]: NavLink) =>
+  path === href || under.some(p => path.startsWith(p));
+
 function Nav({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
-  const item = (href: string, label: string, Icon: typeof Users, under: readonly string[]) => {
-    const on = path === href || under.some(p => path.startsWith(p));
+  const item = (link: NavLink) => {
+    const [href, label, Icon] = link;
     return (
       <Link
         key={href}
         href={href}
         onClick={onNavigate}
-        aria-current={on ? 'page' : undefined}
+        aria-current={active(path, link) ? 'page' : undefined}
         aria-label={label}
         title={label}
         className="nav"
       >
-        {on && (
-          <motion.span
-            layoutId="nav-on"
-            className="absolute inset-0 rounded-[.9rem] bg-gradient-to-r from-[#7652C8] to-[#5B3AB0]"
-          />
-        )}
-        <motion.span className="relative flex" whileHover={{ scale: 1.2, rotate: -6 }}>
-          <Icon size={20} />
-        </motion.span>
-        <span className="label relative">{label}</span>
+        <Icon size={20} />
+        <span className="label">{label}</span>
       </Link>
     );
   };
@@ -90,32 +91,34 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
       <Link
         href="/"
         onClick={onNavigate}
-        className="flex items-center h-16 flex-none pl-[1.35rem]"
-        aria-label="Classia, ir para o painel"
+        className="flex items-center h-16 flex-none pl-5"
+        aria-label="Classia, ir para o início"
       >
-        <img src="/icon-mark.svg" alt="" className="size-8 flex-none" />
-        <span className="label ml-2 font-extrabold text-xl text-white font-[Manrope]">classia</span>
+        <img src="/icon-mark.svg" alt="" className="size-9 flex-none" />
+        <span className="label ml-2 font-display font-bold text-[1.45rem] tracking-tight text-white">
+          classia
+        </span>
       </Link>
-      <nav aria-label="Principal" className="grid py-2">
-        {sections.map(([title, hrefs]) => (
-          <div key={title} role="group" aria-label={title} className="nav-section">
-            <p aria-hidden className="nav-title">
-              <span className="label">{title}</span>
-            </p>
-            {links
-              .filter(([href]) => (hrefs as readonly string[]).includes(href))
-              .map(([href, label, Icon, under]) => item(href, label, Icon, under))}
+      <nav aria-label="Principal" className="grid">
+        {sections.map(([title, items]) => (
+          <div
+            key={title}
+            role="group"
+            aria-label={title || 'Início'}
+            className="nav-section border-white/10 not-first:border-t"
+          >
+            {title && (
+              <p aria-hidden className="nav-title label">
+                {title}
+              </p>
+            )}
+            {items.map(item)}
           </div>
         ))}
       </nav>
-      <nav aria-label="Conta" className="mt-auto grid py-2">
-        <div className="nav-section">
-          <p aria-hidden className="nav-title">
-            <span className="label">Conta</span>
-          </p>
-          {item('/perfil', 'Meu perfil', UserRound, ['/perfil'])}
-          {item('/configuracoes', 'Configurações', Settings, ['/configuracoes'])}
-        </div>
+      <nav aria-label="Conta" className="mt-auto nav-section border-t border-white/10 max-md:pb-6">
+        {item(links.perfil)}
+        {item(links.ajustes)}
       </nav>
     </>
   );
@@ -123,7 +126,7 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
 
 function UserMenu({ me }: { me: Profile }) {
   const [open, setOpen] = useState(false);
-  const dark = usePref('tema') !== 'light';
+  const dark = usePref('tema') === 'dark';
   const root = useRef<HTMLDivElement>(null);
   const item = 'option justify-start!';
   return (
@@ -195,7 +198,7 @@ function UserMenu({ me }: { me: Profile }) {
 export function Shell({ children }: { children: (me: Profile) => ReactNode }) {
   const me = useMe();
   const [drawer, setDrawer] = useState(false);
-  const pinned = usePref('menu-fixo') === '1';
+  const rail = usePref('menu-recolhido') === '1';
   const path = usePathname();
   const enter = useEnter({ opacity: 0, y: 10 });
   useEffect(() => {
@@ -223,7 +226,7 @@ export function Shell({ children }: { children: (me: Profile) => ReactNode }) {
         >
           Pular para o conteúdo
         </a>
-        <aside className="sidebar hidden md:flex flex-col" data-pinned={pinned}>
+        <aside className="sidebar hidden md:flex flex-col" data-rail={rail}>
           <Nav />
         </aside>
         <AnimatePresence>
@@ -250,17 +253,18 @@ export function Shell({ children }: { children: (me: Profile) => ReactNode }) {
             </div>
           )}
         </AnimatePresence>
-        <div
-          className={`min-w-0 transition-[padding] ${pinned ? 'md:pl-[15.5rem]' : 'md:pl-[4.75rem]'}`}
-        >
-          <header className="sticky top-0 z-20 flex items-center gap-2 h-16 px-4 md:px-6 lg:px-8 bg-background/80 backdrop-blur-md border-b border-border">
+        <div className="beside" data-rail={rail}>
+          <header className="sticky top-0 z-20 flex items-center gap-2 h-16 px-4 md:px-6 lg:px-8 bg-card border-b border-border">
+            <Link href="/" aria-label="Classia, ir para o início" className="md:hidden flex-none">
+              <img src="/app-icon.svg" alt="" className="size-9" />
+            </Link>
             <Button
-              className="icon-btn md:!hidden"
-              aria-label="Abrir menu"
-              aria-expanded={drawer}
-              onClick={() => setDrawer(true)}
+              className="icon-btn hidden min-[1100px]:!inline-grid -ml-3 text-muted"
+              aria-label={rail ? 'Abrir menu lateral' : 'Recolher menu lateral'}
+              title={rail ? 'Abrir menu lateral' : 'Recolher menu lateral'}
+              onClick={() => setPref('menu-recolhido', rail ? '' : '1')}
             >
-              <Menu size={21} />
+              {rail ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
             </Button>
             <Search />
             <div className="ml-auto flex items-center gap-2">
@@ -273,15 +277,46 @@ export function Shell({ children }: { children: (me: Profile) => ReactNode }) {
             id="conteudo"
             initial={enter}
             animate={{ opacity: 1, y: 0 }}
-            className="w-full p-4 pb-12 md:p-6 lg:px-8 grid grid-cols-[minmax(0,1fr)] gap-5 content-start"
+            className="w-full max-w-[96rem] mx-auto p-4 pb-28 md:p-6 md:pb-14 lg:p-8 lg:pb-16 grid grid-cols-[minmax(0,1fr)] gap-6 content-start"
           >
             {children(me)}
           </motion.main>
         </div>
+        <nav aria-label="Atalhos" className="tabbar md:hidden">
+          {[links.painel, links.cursos, links.atividades, links.aoVivo].map(link => {
+            const [href, label, Icon] = link;
+            return (
+              <Link key={href} href={href} aria-current={active(path, link) ? 'page' : undefined}>
+                <Icon size={21} />
+                {label}
+              </Link>
+            );
+          })}
+          <button type="button" aria-expanded={drawer} onClick={() => setDrawer(true)}>
+            <Menu size={21} />
+            Menu
+          </button>
+        </nav>
       </div>
     </Motion>
   );
 }
+
+export const Crumbs = ({ crumbs, title }: { crumbs: [string, string][]; title: ReactNode }) => (
+  <nav aria-label="Trilha" className="flex items-center gap-1 text-sm text-muted min-w-0">
+    {crumbs.map(([href, label]) => (
+      <span key={href} className="flex items-center gap-1 min-w-0 last-of-type:flex-none">
+        <Link href={href} className="hover:underline truncate">
+          {label}
+        </Link>
+        <ChevronRight size={14} aria-hidden className="flex-none" />
+      </span>
+    ))}
+    <span className="truncate" aria-current="page">
+      {title}
+    </span>
+  </nav>
+);
 
 export function PageHeader({
   crumbs,
@@ -296,25 +331,11 @@ export function PageHeader({
 }) {
   return (
     <header className="grid gap-1.5">
-      {crumbs && (
-        <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 text-sm text-muted">
-          {crumbs.map(([href, label]) => (
-            <span key={href} className="flex items-center gap-1">
-              <Link href={href} className="hover:underline">
-                {label}
-              </Link>
-              <ChevronRight size={14} aria-hidden />
-            </span>
-          ))}
-          <span className="truncate max-w-full" aria-current="page">
-            {title}
-          </span>
-        </nav>
-      )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {crumbs && <Crumbs crumbs={crumbs} title={title} />}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <h1 className="break-words">{title}</h1>
-          {subtitle && <p className="text-muted">{subtitle}</p>}
+          {subtitle && <p className="text-muted mt-1">{subtitle}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">{children}</div>
       </div>
@@ -350,7 +371,7 @@ export const Progress = ({ done, total }: { done: number; total: number }) => (
       value={done}
       max={total || 1}
     />
-    <span className="text-xs text-muted tabular-nums w-9 text-right">
+    <span className="text-sm font-semibold tabular-nums w-10 text-right">
       {total ? Math.round((100 * done) / total) : 0}%
     </span>
   </div>
@@ -360,7 +381,7 @@ export const Loading = ({ count = 3 }: { count?: number }) => (
   <div aria-busy="true" className="grid-cards">
     <span className="sr-only">Carregando…</span>
     {Array.from({ length: count }, (_, i) => (
-      <div key={i} className="skeleton h-32" />
+      <div key={i} className="skeleton h-52" />
     ))}
   </div>
 );
@@ -374,10 +395,20 @@ export const Failure = ({ message, retry }: { message: string; retry: () => void
   </div>
 );
 
-export const Empty = ({ children, action }: { children: ReactNode; action?: ReactNode }) => (
-  <div className="card !border-dashed grid justify-items-center gap-3 text-center !py-10 text-muted">
-    <Inbox size={32} aria-hidden />
-    <p>{children}</p>
+export const Empty = ({
+  children,
+  action,
+  icon: Icon = Inbox,
+}: {
+  children: ReactNode;
+  action?: ReactNode;
+  icon?: LucideIcon;
+}) => (
+  <div className="card !border-dashed grid justify-items-center gap-4 text-center !py-12">
+    <span className="chip tone-0 size-14 rounded-2xl">
+      <Icon size={26} aria-hidden />
+    </span>
+    <p className="max-w-md text-muted">{children}</p>
     {action}
   </div>
 );
@@ -413,9 +444,11 @@ export function Form({
   submit,
   done,
   onSubmit,
+  compact,
   children,
 }: {
   submit: string;
+  compact?: boolean; // botão do tamanho do texto, para painéis largos
   done?: string;
   onSubmit: (d: FormData) => Promise<unknown>;
   children: ReactNode;
@@ -444,7 +477,7 @@ export function Form({
           {state.msg}
         </p>
       )}
-      <div className={close ? 'modal-foot' : 'grid'}>
+      <div className={close ? 'modal-foot' : compact ? 'flex' : 'grid'}>
         {close && (
           <Button className="btn ghost" onClick={close}>
             Cancelar

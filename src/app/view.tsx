@@ -1,28 +1,23 @@
 'use client';
 import Link from 'next/link';
-import { useContext, useEffect, useState } from 'react';
+import { ReactNode, useContext, useEffect, useState } from 'react';
 import { SeedContext } from '@/lib/seed';
-import { motion } from 'framer-motion';
 import {
+  ArrowRight,
   BookOpen,
-  CalendarClock,
-  ChartColumn,
-  CheckCircle2,
+  CalendarDays,
   ClipboardList,
-  FolderOpen,
-  GraduationCap,
+  Play,
   Radio,
-  Search,
   UserPlus,
-  Users,
 } from 'lucide-react';
 import { Me, session, useLoad } from '@/lib/api';
-import { dayKey, doneOf, lessonsOf, plural, tone, when } from '@/lib/format';
+import { dayKey, doneOf, lessonsOf, plural, when } from '@/lib/format';
+import { NewCourse, ScheduleLive } from '@/components/actions';
 import Auth from '@/components/auth';
-import { Arcs, Cover } from '@/components/cards';
-import { useEnter } from '@/components/motion';
+import { Cover, CourseCards, LiveBanner } from '@/components/cards';
 import { PendingRequests } from '@/components/pending';
-import { Empty, Failure, Loading, Shell } from '@/components/ui';
+import { Empty, Failure, Loading, PageHeader, Panel, Progress, Shell } from '@/components/ui';
 
 export default function Home() {
   const logged = !!useContext(SeedContext).me;
@@ -40,595 +35,339 @@ const until = (d: string) => {
   return n < 0 ? 'Atrasada' : n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : `Em ${n} dias`;
 };
 
-// barra cheia = feito; parte hachurada = o que falta
-function Bars({
-  items,
-  enter,
+const Heading = ({
+  title,
+  href,
+  children,
 }: {
-  items: { id: string; href: string; label: string; value: number; max: number }[];
-  enter: false | { height: number };
-}) {
-  const top = Math.max(1, ...items.map(i => i.max));
-  return (
-    <div className="flex items-end gap-2 md:gap-3 h-56">
-      {items.map((i, n) => (
-        <Link
-          key={i.id}
-          href={i.href}
-          title={`${i.label}: ${i.value} de ${i.max}`}
-          aria-label={`${i.label}: ${i.value} de ${i.max}`}
-          className="group flex-1 min-w-0 max-w-20 h-full flex flex-col justify-end gap-1.5"
-        >
-          <div className="flex-1 flex items-end">
-            <div
-              className="hatch relative w-full rounded-xl overflow-hidden group-hover:opacity-85"
-              style={{ height: `${Math.max(8, (100 * i.max) / top)}%` }}
-            >
-              <motion.span
-                className="art tone-0 !absolute inset-x-0 bottom-0 rounded-xl"
-                initial={enter}
-                animate={{ height: `${i.max ? (100 * i.value) / i.max : 0}%` }}
-                transition={{ duration: 0.8, delay: n * 0.04 }}
-              />
-            </div>
-          </div>
-          <span className="block truncate text-center text-[.7rem] text-muted">{i.label}</span>
-        </Link>
-      ))}
-    </div>
-  );
-}
-
-// faixa de blocos repartida entre três situações
-function Segments({ parts }: { parts: [string, number, string][] }) {
-  const total = parts.reduce((n, p) => n + p[1], 0),
-    size = 24;
-  let sum = 0,
-    used = 0;
-  const blocks = total
-    ? parts.flatMap(([, n, cls]) => {
-        sum += n;
-        const end = Math.round((size * sum) / total),
-          count = end - used;
-        used = end;
-        return Array<string>(count).fill(cls);
-      })
-    : Array<string>(size).fill('hatch');
-  return (
-    <>
-      <div aria-hidden className="flex gap-1 h-10">
-        {blocks.map((c, i) => (
-          <span key={i} className={`flex-1 rounded-[.3rem] ${c}`} />
-        ))}
-      </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-        {parts.map(([label, n, cls]) => (
-          <li key={label} className="flex items-center gap-1.5">
-            <i className={`size-2.5 rounded-full ${cls}`} />
-            {label} <b className="text-foreground tabular-nums">{n}</b>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-const Figure = ({ value, label }: { value: number | undefined; label: string }) => (
-  <div>
-    <b className="block text-3xl tabular-nums font-[Manrope]">{value ?? '–'}</b>
-    <span className="text-xs text-muted">{label}</span>
+  title: string;
+  href: string;
+  children?: ReactNode;
+}) => (
+  <div className="flex items-end justify-between gap-3">
+    <h2 className="!text-xl">{title}</h2>
+    {children}
+    <Link href={href} className="link text-sm">
+      Ver tudo
+      <ArrowRight size={15} />
+    </Link>
   </div>
 );
 
-const box = 'rounded-3xl bg-card border border-border';
-
-// sem nada para medir, explica o motivo no lugar de um gráfico zerado
-function NoProgress({ teacher, hasItems }: { teacher: boolean; hasItems: boolean }) {
-  const [title, text, href, action] = teacher
-    ? hasItems
-      ? [
-          'Ainda não há entregas para acompanhar',
-          'As atividades criadas ainda não têm alunos.',
-          '/turmas',
-          'Ver turmas',
-        ]
-      : [
-          'Nenhuma atividade ainda',
-          'Crie a primeira para acompanhar quem entregou.',
-          '/atividades',
-          'Criar atividade',
-        ]
-    : hasItems
-      ? [
-          'Seu progresso começa em breve',
-          'Quando o professor publicar as aulas, elas aparecem aqui.',
-          '/cursos',
-          'Ver cursos',
-        ]
-      : [
-          'Você ainda não tem cursos',
-          'Entre em uma turma para ver os cursos dela.',
-          '/turmas',
-          'Entrar em uma turma',
-        ];
-  // barras de exemplo, apagadas, mostram o que vai aparecer ali
+// aluno: o curso em andamento, com a próxima aula a um clique
+function Resume({ course }: { course: any }) {
+  const { data } = useLoad(`courses/${course.id}`);
+  const lessons = data?.id === course.id ? lessonsOf(data) : [];
+  const next = lessons.find((l: any) => !l.progress[0]?.completed);
+  const done = doneOf(course),
+    total = lessonsOf(course).length;
   return (
-    <div className="relative grid place-items-center min-h-72 text-center">
-      <div aria-hidden className="absolute inset-0 flex items-end justify-center gap-3 opacity-40">
-        {[35, 55, 45, 80, 60, 95, 70, 50, 65, 40].map((height, i) => (
-          <span
-            key={i}
-            className="hatch flex-1 max-w-14 rounded-xl"
-            style={{ height: `${height}%` }}
-          />
-        ))}
-      </div>
-      <div className="relative grid justify-items-center gap-3 rounded-3xl bg-card/90 px-6 py-5">
-        <span className="art tone-0 grid place-items-center size-16 rounded-2xl">
-          <ChartColumn size={30} />
-        </span>
-        <div>
-          <h3>{title}</h3>
-          <p className="text-sm text-muted">{text}</p>
+    <section
+      aria-label="Continuar estudando"
+      className="hero overflow-hidden grid md:grid-cols-[minmax(0,1fr)_minmax(0,42%)]"
+    >
+      <div className="p-6 md:p-8 grid gap-6 content-between order-2 md:order-1">
+        <div className="grid gap-2">
+          <p className="soft">{done ? 'Continue de onde parou' : 'Comece por aqui'}</p>
+          <h2 className="!text-2xl lg:!text-3xl break-words">{course.title}</h2>
+          <p className="soft min-h-6">{next && `Próxima aula: ${next.title}`}</p>
         </div>
-        <Link href={href} className="btn">
-          {action}
-        </Link>
+        <div className="grid gap-5">
+          <div className="grid gap-1.5 max-w-md">
+            <Progress done={done} total={total} />
+            <p className="soft text-sm">
+              {done} de {plural(total, 'aula concluída', 'aulas concluídas')}
+            </p>
+          </div>
+          <Link
+            href={next ? `/aulas/${next.id}` : `/cursos/${course.id}`}
+            className="btn accent justify-self-start"
+          >
+            <Play size={17} fill="currentColor" />
+            {done ? 'Continuar aula' : 'Começar curso'}
+          </Link>
+        </div>
       </div>
-    </div>
+      <Cover course={course} className="order-1 md:order-2 size-full min-h-44 md:min-h-72" />
+    </section>
   );
 }
+
+function Stats({ items }: { items: [string, ReactNode, string][] }) {
+  return (
+    <ul className="panel grid grid-cols-2 lg:grid-cols-4 overflow-hidden gap-px !bg-border">
+      {items.map(([label, value, href]) => (
+        <li key={label} className="bg-card">
+          <Link href={href} className="grid gap-0.5 px-5 py-4 h-full hover:bg-card2">
+            <b className="font-display text-3xl leading-tight tabular-nums">{value ?? '–'}</b>
+            <span className="text-sm text-muted">{label}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// professor: quem já entregou o quê, das atividades mais recentes
+const Deliveries = ({ activities }: { activities: any[] }) => (
+  <div className="panel overflow-x-auto">
+    <table className="table">
+      <thead>
+        <tr>
+          <th>Atividade</th>
+          <th className="hidden sm:table-cell">Prazo</th>
+          <th>Entregas</th>
+          <th className="!text-right">A avaliar</th>
+        </tr>
+      </thead>
+      <tbody>
+        {activities.map(a => (
+          <tr key={a.id}>
+            <td>
+              <Link href={`/atividades/${a.id}`} className="hover:underline">
+                <b className="block break-words">{a.title}</b>
+                <span className="block text-sm text-muted">{a.target.name}</span>
+              </Link>
+            </td>
+            <td className="hidden sm:table-cell whitespace-nowrap">
+              {a.dueAt ? new Date(a.dueAt).toLocaleDateString('pt-BR') : 'Sem prazo'}
+            </td>
+            <td className="w-1/4 min-w-28">
+              <span className="block text-sm tabular-nums mb-1">
+                {a.sent} de {a.total}
+              </span>
+              <progress aria-label="Entregas" className="bar" value={a.sent} max={a.total || 1} />
+            </td>
+            <td className="text-right tabular-nums">
+              {a.sent > a.graded ? <span className="pill warn">{a.sent - a.graded}</span> : '0'}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
 
 function Dashboard({ me }: { me: Me }) {
   const rooms = useLoad<any[]>('classrooms');
   const courses = useLoad<any[]>('courses');
   const live = useLoad<any[]>('live');
-  const materials = useLoad<any[]>('materials');
   const activities = useLoad<any[]>('activities');
   const [asked, setAsked] = useState(0); // força a lista de pedidos a recarregar
-  const [filter, setFilter] = useState('');
-  const [query, setQuery] = useState<string | null>(null); // null = busca fechada
   const teacher = me.role !== 'STUDENT';
-  const enterMain = useEnter({ opacity: 0, y: 14 }),
-    enterBar = useEnter({ height: 0 });
   const reload = () => {
     setAsked(n => n + 1);
     rooms.reload();
     courses.reload();
     live.reload();
-    materials.reload();
     activities.reload();
   };
   useEffect(() => {
     const t = setInterval(live.reload, 20000);
     return () => clearInterval(t);
   }, [live.reload]);
-  const openRooms = live.data?.filter(s => s.status === 'LIVE') ?? [];
-  const failed = rooms.error || courses.error || live.error || materials.error || activities.error;
+  const failed = rooms.error || courses.error || live.error || activities.error;
 
-  // próxima aula: a que está no ar, ou a agendada mais perto
   const today = dayKey(new Date());
-  const upcoming = [...(live.data ?? [])]
-    .filter(
-      s =>
-        s.status === 'LIVE' || (s.status === 'SCHEDULED' && dayKey(new Date(s.startsAt)) >= today),
-    )
-    .sort((a, b) => +new Date(a.startsAt) - +new Date(b.startsAt));
-  const next = upcoming.find(s => s.status === 'LIVE') ?? upcoming[0];
+  const openRooms = live.data?.filter(s => s.status === 'LIVE') ?? [];
+  const upcoming = (live.data ?? []).filter(
+    s => s.status === 'SCHEDULED' && dayKey(new Date(s.startsAt)) >= today,
+  );
   const todo = activities.data?.filter(a => !a.submittedAt || a.returned);
   const waiting = rooms.data?.filter(r => r._count.requests > 0) ?? [];
   const lessons = courses.data?.reduce((n, c) => n + lessonsOf(c).length, 0);
   const done = courses.data?.reduce((n, c) => n + doneOf(c), 0);
 
   const agenda = [
-    ...waiting.map(r => ({
-      id: `p${r.id}`,
-      href: `/turmas/${r.id}`,
-      icon: UserPlus,
-      color: 'tone-4',
-      title: r.name,
-      sub: plural(r._count.requests, 'pedido para entrar', 'pedidos para entrar'),
-      side: 'Aprovar',
+    ...upcoming.map(s => ({
+      id: s.id,
+      at: +new Date(s.startsAt),
+      href: `/ao-vivo/${s.id}`,
+      icon: Radio,
+      color: 'tone-0',
+      title: s.title,
+      sub: `${s.classroom.name} · ${when(s.startsAt)}`,
+      side: until(s.startsAt),
     })),
-    ...[
-      ...upcoming
-        .filter(s => s !== next)
-        .map(s => ({
-          id: s.id,
-          at: +new Date(s.startsAt),
-          href: `/ao-vivo/${s.id}`,
-          icon: Radio,
-          color: 'tone-1',
-          title: s.title,
-          sub: `${s.classroom.name} · ${when(s.startsAt)}`,
-          side: until(s.startsAt),
-        })),
-      ...(teacher ? (activities.data ?? []) : (todo ?? []))
-        .filter(a => a.dueAt && (!teacher || dayKey(new Date(a.dueAt)) >= today))
-        .map(a => ({
-          id: a.id,
-          at: +new Date(a.dueAt),
-          href: `/atividades/${a.id}`,
-          icon: ClipboardList,
-          color: 'tone-3',
-          title: a.title,
-          sub: `${a.target.name} · ${when(a.dueAt)}`,
-          side: until(a.dueAt),
-        })),
-    ].sort((a, b) => a.at - b.at),
-  ].slice(0, 5);
+    ...(teacher ? (activities.data ?? []) : (todo ?? []))
+      .filter(a => a.dueAt && (!teacher || dayKey(new Date(a.dueAt)) >= today))
+      .map(a => ({
+        id: a.id,
+        at: +new Date(a.dueAt),
+        href: `/atividades/${a.id}`,
+        icon: ClipboardList,
+        color: 'tone-3',
+        title: a.title,
+        sub: `${a.target.name} · ${when(a.dueAt)}`,
+        side: until(a.dueAt),
+      })),
+  ]
+    .sort((a, b) => a.at - b.at)
+    .slice(0, 6);
 
-  const bars = teacher
-    ? (activities.data ?? [])
-        .slice(0, 12)
-        .reverse()
-        .map(a => ({
-          id: a.id,
-          href: `/atividades/${a.id}`,
-          label: a.title,
-          value: a.sent,
-          max: a.total,
-        }))
-    : (courses.data ?? []).slice(0, 12).map(c => ({
-        id: c.id,
-        href: `/cursos/${c.id}`,
-        label: c.title,
-        value: doneOf(c),
-        max: lessonsOf(c).length,
-      }));
-  const sum = (key: string) => activities.data?.reduce((n, a) => n + a[key], 0);
-  const expected = teacher ? sum('total') : lessons,
-    made = teacher ? sum('sent') : done;
-  const graded = sum('graded') ?? 0;
-  const situation: [string, number, string][] = teacher
-    ? [
-        ['Avaliadas', graded, 'seg-a'],
-        ['A avaliar', (made ?? 0) - graded, 'seg-b'],
-        ['Não enviadas', (expected ?? 0) - (made ?? 0), 'hatch'],
-      ]
-    : (() => {
-        const of = (courses.data ?? []).map(c => [doneOf(c), lessonsOf(c).length]);
-        const ended = of.filter(([d, n]) => n > 0 && d === n).length,
-          going = of.filter(([d, n]) => d > 0 && d < n).length;
-        return [
-          ['Concluídos', ended, 'seg-a'],
-          ['Em andamento', going, 'seg-b'],
-          ['Não iniciados', of.length - ended - going, 'hatch'],
-        ] as [string, number, string][];
-      })();
-
-  const shown = courses.data?.filter(
-    c =>
-      (!filter || c.classrooms.some((r: any) => r.id === filter)) &&
-      c.title.toLowerCase().includes((query ?? '').toLowerCase()),
-  );
-  // destaque: aluno continua o que começou; senão, o curso mais recente
-  const featured =
-    (!teacher && courses.data?.find(c => doneOf(c) < lessonsOf(c).length)) || courses.data?.[0];
-  const stats = [
-    ['Turmas', rooms.data?.length, Users, '/turmas', 'tone-0'],
-    ['Cursos', courses.data?.length, BookOpen, '/cursos', 'tone-1'],
-    teacher
-      ? [
-          'Matrículas',
-          rooms.data?.reduce((n, r) => n + r._count.members, 0),
-          GraduationCap,
-          '/turmas',
-          'tone-2',
-        ]
-      : ['Aulas feitas', courses.data && `${done}/${lessons}`, CheckCircle2, '/cursos', 'tone-2'],
-    teacher
-      ? ['Materiais', materials.data?.length, FolderOpen, '/materiais', 'tone-3']
-      : ['A entregar', todo?.length, ClipboardList, '/atividades', 'tone-3'],
-  ] as const;
+  // aluno continua o que já começou; senão, o primeiro curso com aula por fazer
+  const open = courses.data?.filter(c => doneOf(c) < lessonsOf(c).length) ?? [];
+  const current = open.find(c => doneOf(c) > 0) ?? open[0];
+  const toGrade = activities.data?.reduce((n, a) => n + (a.sent - a.graded), 0);
 
   return (
     <>
-      <div>
-        <p className="text-sm text-muted first-letter:uppercase">
-          {new Date().toLocaleDateString('pt-BR', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-          })}
-        </p>
-        <h1>Olá, {me.name.split(' ')[0]}</h1>
-      </div>
+      <PageHeader
+        title={`Olá, ${me.name.split(' ')[0]}`}
+        subtitle={
+          <span className="inline-block first-letter:uppercase">
+            {new Date().toLocaleDateString('pt-BR', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+            })}
+          </span>
+        }
+      >
+        {teacher && (
+          <>
+            {!!rooms.data?.length && <ScheduleLive ghost rooms={rooms.data} onDone={live.reload} />}
+            <NewCourse onDone={courses.reload} />
+          </>
+        )}
+      </PageHeader>
       {failed && <Failure message={failed} retry={reload} />}
       {!teacher && <PendingRequests refresh={asked} onApproved={reload} />}
-      {teacher && openRooms.length > 0 && (
-        <section
-          aria-label="Salas abertas ao vivo"
-          className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
-        >
-          {openRooms.map(s => (
-            <Link
-              key={s.id}
-              href={`/ao-vivo/${s.id}`}
-              className="art tone-4 rounded-3xl p-5 flex items-center gap-4"
-            >
-              <span className="grid place-items-center size-12 flex-none rounded-2xl bg-white/20 animate-pulse">
-                <Radio size={22} />
-              </span>
-              <span className="min-w-0 mr-auto">
-                <span className="block text-xs font-semibold uppercase tracking-wider opacity-85">
-                  Sala aberta agora
-                </span>
-                <b className="block truncate text-lg">{s.title}</b>
-                <span className="block truncate text-sm opacity-90">{s.classroom.name}</span>
-              </span>
-              <span className="pill glass">Entrar</span>
-            </Link>
-          ))}
-        </section>
-      )}
+      {openRooms.map(s => (
+        <LiveBanner key={s.id} session={s} />
+      ))}
+      {!teacher && current && <Resume key={current.id} course={current} />}
 
-      <motion.div
-        initial={enterMain}
-        animate={{ opacity: 1, y: 0 }}
-        className="grid gap-4 items-start xl:grid-cols-[minmax(0,1fr)_23rem]"
-      >
-        <div className="grid gap-4 min-w-0">
-          <section className={`${box} p-5 md:p-6 grid gap-5`}>
-            <div className="flex items-center justify-between gap-3">
-              <h2>{teacher ? 'Entregas por atividade' : 'Seu progresso'}</h2>
-              <Link href={teacher ? '/atividades' : '/cursos'} className="link text-sm">
-                Ver tudo
-              </Link>
-            </div>
-            {!(teacher ? activities.data : courses.data) ? (
-              <Loading count={1} />
-            ) : !expected ? (
-              <NoProgress
-                teacher={teacher}
-                hasItems={!!(teacher ? activities.data?.length : courses.data?.length)}
-              />
-            ) : (
-              <>
-                <div className="flex flex-wrap gap-x-8 gap-y-2">
-                  <Figure
-                    value={expected}
-                    label={teacher ? 'Entregas esperadas' : 'Aulas no total'}
-                  />
-                  <Figure value={made} label={teacher ? 'Enviadas' : 'Concluídas'} />
-                  <Figure value={expected - (made ?? 0)} label={teacher ? 'Pendentes' : 'Faltam'} />
-                </div>
-                <Bars items={bars.filter(bar => bar.max > 0)} enter={enterBar} />
-                <p className="flex gap-4 text-xs text-muted">
-                  <span className="flex items-center gap-1.5">
-                    <i className="size-2.5 rounded-full seg-a" />
-                    {teacher ? 'Enviadas' : 'Concluídas'}
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <i className="size-2.5 rounded-full hatch" />
-                    {teacher ? 'Pendentes' : 'Faltam'}
-                  </span>
-                </p>
-              </>
-            )}
-          </section>
+      <Stats
+        items={
+          teacher
+            ? [
+                ['Cursos', courses.data?.length, '/cursos'],
+                ['Turmas', rooms.data?.length, '/turmas'],
+                ['Matrículas', rooms.data?.reduce((n, r) => n + r._count.members, 0), '/turmas'],
+                ['Entregas para avaliar', toGrade, '/atividades'],
+              ]
+            : [
+                ['Cursos', courses.data?.length, '/cursos'],
+                ['Aulas concluídas', courses.data && `${done} de ${lessons}`, '/cursos'],
+                ['Atividades a entregar', todo?.length, '/atividades'],
+                ['Turmas', rooms.data?.length, '/turmas'],
+              ]
+        }
+      />
 
-          <section className={`${box} p-5 md:p-6 grid gap-4`}>
-            <div className="flex items-center justify-between gap-3">
-              <h2>Cursos</h2>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="Buscar curso"
-                aria-expanded={query !== null}
-                onClick={() => setQuery(q => (q === null ? '' : null))}
-              >
-                <Search size={18} />
-              </button>
-            </div>
-            {query !== null && (
-              <input
-                autoFocus
-                className="field"
-                placeholder="Nome do curso"
-                aria-label="Nome do curso"
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-              />
-            )}
-            <div
-              role="group"
-              aria-label="Filtrar por turma"
-              className="flex gap-5 overflow-x-auto border-b border-border"
-            >
-              {[{ id: '', name: 'Todos' }, ...(rooms.data ?? [])].map(r => (
-                <button
-                  key={r.id}
-                  type="button"
-                  aria-pressed={filter === r.id}
-                  onClick={() => setFilter(r.id)}
-                  className={`pb-2 -mb-px border-b-2 text-sm whitespace-nowrap ${filter === r.id ? 'border-primary font-semibold' : 'border-transparent text-muted'}`}
+      <div className="grid gap-x-6 gap-y-8 items-start xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid gap-8 min-w-0">
+          {teacher && (
+            <section className="grid gap-4">
+              <Heading title="Entregas dos alunos" href="/atividades" />
+              {!activities.data ? (
+                <Loading count={1} />
+              ) : activities.data.length === 0 ? (
+                <Empty
+                  icon={ClipboardList}
+                  action={
+                    <Link href="/atividades" className="btn ghost">
+                      Ir para Atividades
+                    </Link>
+                  }
                 >
-                  {r.name}
-                </button>
-              ))}
-            </div>
-            {!shown ? (
+                  Crie uma atividade para acompanhar por aqui quem já entregou.
+                </Empty>
+              ) : (
+                <Deliveries activities={activities.data.slice(0, 5)} />
+              )}
+            </section>
+          )}
+          <section className="grid gap-4">
+            <Heading title={teacher ? 'Cursos recentes' : 'Meus cursos'} href="/cursos" />
+            {!courses.data ? (
               <Loading />
-            ) : shown.length === 0 ? (
-              <Empty>
-                {query || filter
-                  ? 'Nenhum curso neste filtro.'
-                  : teacher
-                    ? 'Nenhum curso ainda.'
-                    : 'Os cursos das suas turmas aparecem aqui.'}
+            ) : courses.data.length === 0 ? (
+              <Empty
+                icon={BookOpen}
+                action={
+                  !teacher && (
+                    <Link href="/turmas" className="btn">
+                      Entrar em uma turma
+                    </Link>
+                  )
+                }
+              >
+                {teacher
+                  ? 'Você ainda não criou nenhum curso. Comece pelo botão Novo curso.'
+                  : 'Entre em uma turma com o código do professor para ver os cursos dela.'}
               </Empty>
             ) : (
-              <ul className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
-                {shown.slice(0, 6).map(c => (
-                  <li key={c.id} className="min-w-0">
-                    <motion.div whileHover={{ y: -4 }}>
-                      <Link href={`/cursos/${c.id}`} className="grid grid-cols-1 gap-2">
-                        <span
-                          className={`art ${tone(c.id)} relative grid place-items-center h-40 rounded-2xl overflow-hidden`}
-                        >
-                          {c.coverUrl ? (
-                            <Cover course={c} className="absolute inset-0 size-full" />
-                          ) : (
-                            <BookOpen size={56} strokeWidth={1.4} />
-                          )}
-                          <span className="pill glass absolute top-3 left-3">
-                            {plural(lessonsOf(c).length, 'aula', 'aulas')}
-                          </span>
+              <CourseCards courses={courses.data.slice(0, 6)} student={!teacher} />
+            )}
+          </section>
+        </div>
+
+        <aside className="grid gap-6 min-w-0 md:grid-cols-2 xl:grid-cols-1 items-start">
+          {waiting.length > 0 && (
+            <Panel title="Pedidos de entrada">
+              <ul className="rows">
+                {waiting.map(r => (
+                  <li key={r.id}>
+                    <Link href={`/turmas/${r.id}`} className="row">
+                      <span className="chip tone-3 size-10 rounded-xl">
+                        <UserPlus size={18} />
+                      </span>
+                      <span className="min-w-0 mr-auto">
+                        <b className="block break-words">{r.name}</b>
+                        <span className="block text-sm text-muted">
+                          {plural(r._count.requests, 'aluno aguardando', 'alunos aguardando')}
                         </span>
-                        <span>
-                          <span className="block text-xs text-muted truncate">
-                            {c.classrooms
-                              .map((x: any) => rooms.data?.find(r => r.id === x.id)?.name)
-                              .filter(Boolean)
-                              .join(', ') || 'Sem turma'}
-                          </span>
-                          <b className="line-clamp-2 break-words">{c.title}</b>
-                        </span>
-                      </Link>
-                    </motion.div>
+                      </span>
+                      <span className="link text-sm">Aprovar</span>
+                    </Link>
                   </li>
                 ))}
               </ul>
-            )}
-          </section>
-
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {stats.map(([label, value, Icon, href, color]) => (
-              <motion.div key={label} whileHover={{ y: -4 }}>
-                <Link
-                  href={href}
-                  className={`art ${color} flex flex-col justify-between gap-4 h-full min-h-40 rounded-3xl p-5`}
-                >
-                  <Icon
-                    aria-hidden
-                    className="absolute right-3 top-3 size-20 opacity-20"
-                    strokeWidth={1.5}
-                  />
-                  <span className="grid place-items-center size-11 rounded-2xl bg-white/20">
-                    <Icon size={22} />
-                  </span>
-                  <span className="relative min-w-0">
-                    <b className="block text-4xl leading-none tabular-nums font-[Manrope]">
-                      {value ?? '–'}
-                    </b>
-                    <span className="block truncate mt-1 font-semibold">{label}</span>
-                  </span>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-
-        <aside className="grid gap-4 min-w-0 md:grid-cols-2 xl:grid-cols-1 items-start">
-          <section className={`${box} overflow-hidden md:row-span-2 xl:row-span-1`}>
-            <div className="next-head p-5 min-h-48 flex flex-col justify-between gap-4">
-              <span
-                className={
-                  next?.status === 'LIVE' ? 'pill live self-start' : 'pill glass self-start'
-                }
-              >
-                {next?.status === 'LIVE' ? 'Ao vivo agora' : 'Próxima aula'}
-              </span>
-              {!live.data ? (
-                <p>Carregando…</p>
-              ) : next ? (
-                <div className="grid gap-3">
-                  <div>
-                    <h2 className="!text-2xl break-words">{next.title}</h2>
-                    <p className="text-sm opacity-80">
-                      {next.classroom.name} · {when(next.startsAt)}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <b>{next.status === 'LIVE' ? '' : until(next.startsAt)}</b>
-                    <Link href={`/ao-vivo/${next.id}`} className="btn light">
-                      <Radio size={17} />
-                      {next.status === 'LIVE' ? 'Entrar' : 'Abrir'}
-                    </Link>
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <h2 className="!text-2xl">Nenhuma aula agendada</h2>
-                  <p className="text-sm opacity-80">
-                    {teacher
-                      ? 'Marque a próxima pelo Calendário.'
-                      : 'Quando o professor marcar, ela aparece aqui.'}
-                  </p>
-                </div>
-              )}
-            </div>
-            {agenda.length === 0 ? (
-              <p className="p-5 text-sm text-muted">Nada mais na agenda.</p>
+            </Panel>
+          )}
+          <Panel
+            title="Próximos compromissos"
+            action={
+              <Link href="/calendario" className="icon-btn -mr-2" aria-label="Abrir calendário">
+                <CalendarDays size={18} />
+              </Link>
+            }
+          >
+            {!live.data || !activities.data ? (
+              <p className="panel-body text-muted">Carregando…</p>
+            ) : agenda.length === 0 ? (
+              <p className="panel-body text-muted">
+                {teacher
+                  ? 'Nada marcado. Agende uma aula ou crie uma atividade com prazo.'
+                  : 'Nada marcado. Aulas ao vivo e prazos aparecem aqui.'}
+              </p>
             ) : (
-              <ul className="px-4 divide-y divide-border">
+              <ul className="rows">
                 {agenda.map(({ id, href, icon: Icon, color, title, sub, side }) => (
                   <li key={id}>
-                    <Link href={href} className="flex items-center gap-3 py-3 hover:opacity-80">
-                      <span
-                        className={`art ${color} grid place-items-center size-10 flex-none rounded-xl`}
-                      >
+                    <Link href={href} className="row !items-start">
+                      <span className={`chip ${color} size-10 rounded-xl`}>
                         <Icon size={18} />
                       </span>
                       <span className="mr-auto min-w-0">
-                        <b className="block truncate text-sm">{title}</b>
-                        <span className="block truncate text-xs text-muted">{sub}</span>
+                        <b className="block break-words leading-snug">{title}</b>
+                        <span className="block text-sm text-muted">{sub}</span>
                       </span>
-                      <b className="text-xs whitespace-nowrap text-primary">{side}</b>
+                      <span
+                        className={`text-sm font-semibold whitespace-nowrap ${side === 'Atrasada' ? 'text-destructive' : 'text-primary'}`}
+                      >
+                        {side}
+                      </span>
                     </Link>
                   </li>
                 ))}
               </ul>
             )}
-            <Link
-              href="/calendario"
-              className="flex items-center justify-center gap-2 p-3 border-t border-border link text-sm"
-            >
-              <CalendarClock size={16} />
-              Ver tudo
-            </Link>
-          </section>
-
-          {situation.some(([, count]) => count > 0) && (
-            <section className={`${box} p-5 grid gap-3`}>
-              <h2>
-                {teacher
-                  ? plural(expected ?? 0, 'entrega esperada', 'entregas esperadas')
-                  : plural(courses.data?.length ?? 0, 'curso matriculado', 'cursos matriculados')}
-              </h2>
-              <Segments parts={situation} />
-            </section>
-          )}
-
-          {featured && (
-            <section className="promo rounded-3xl p-5 flex flex-col justify-between gap-4 min-h-64 overflow-hidden relative">
-              <Arcs className="right-4 top-4" />
-              <div className="relative flex flex-wrap gap-2">
-                <span className="pill glass">
-                  {plural(lessonsOf(featured).length, 'aula', 'aulas')}
-                </span>
-                <span className="pill glass">
-                  {teacher
-                    ? plural(featured.classrooms.length, 'turma', 'turmas')
-                    : `${doneOf(featured)} feitas`}
-                </span>
-              </div>
-              <div className="relative grid grid-cols-1 gap-3">
-                <div>
-                  <p className="text-sm opacity-85">
-                    {teacher ? 'Curso em destaque' : 'Continue de onde parou'}
-                  </p>
-                  <h2 className="!text-2xl break-words">{featured.title}</h2>
-                </div>
-                <Link href={`/cursos/${featured.id}`} className="btn light justify-center">
-                  Ver curso
-                </Link>
-              </div>
-            </section>
-          )}
+          </Panel>
         </aside>
-      </motion.div>
+      </div>
     </>
   );
 }

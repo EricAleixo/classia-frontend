@@ -92,7 +92,7 @@ function Tile({
         {note && ` · ${note}`}
       </figcaption>
       <span
-        className={`absolute right-2 bottom-2 grid place-items-center size-7 rounded-full text-white ${person.mic ? 'bg-black/55' : 'bg-[#C43D5C]'}`}
+        className={`absolute right-2 bottom-2 grid place-items-center size-7 rounded-full text-white ${person.mic ? 'bg-black/55' : 'bg-[#C2413A]'}`}
         title={person.mic ? 'Microfone ligado' : 'Microfone desligado'}
       >
         {person.mic ? <Mic size={14} /> : <MicOff size={14} />}
@@ -307,8 +307,8 @@ export default function Room({
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_23rem]">
-      <div className="next-head rounded-3xl border border-border p-3 md:p-4 flex flex-col gap-3 min-h-[28rem]">
-        <p role="status" className={msg ? 'note' : 'sr-only'}>
+      <div className="hero p-3 md:p-4 flex flex-col gap-3 min-h-[28rem]">
+        <p role="status" className={msg ? 'rounded-xl bg-white/12 px-4 py-3' : 'sr-only'}>
           {msg}
         </p>
         <div className={`grid gap-3 flex-1 content-center ${columns}`}>
@@ -328,7 +328,7 @@ export default function Room({
           })}
           {mine && <Tile person={{ ...mine, ...on }} stream={preview} self />}
         </div>
-        <div className="flex gap-3 flex-wrap justify-center sticky bottom-20 md:bottom-4">
+        <div className="flex gap-3 flex-wrap justify-center sticky bottom-22 md:bottom-4">
           {mine?.canSend &&
             buttons.map(([k, Icon, Off, label]) => (
               <Button
@@ -336,7 +336,7 @@ export default function Room({
                 aria-pressed={on[k]}
                 aria-label={`${label} ${on[k] ? 'ligado' : 'desligado'}`}
                 title={`${on[k] ? 'Desligar' : 'Ligar'} ${label.toLowerCase()}`}
-                className={`grid place-items-center size-12 rounded-full cursor-pointer text-white ${on[k] ? 'bg-[#7652C8]' : 'bg-white/15 hover:bg-white/25'}`}
+                className={`grid place-items-center size-12 rounded-full cursor-pointer text-white ${on[k] ? 'bg-[#1f8a6a]' : 'bg-white/15 hover:bg-white/25'}`}
                 onClick={() => toggle(k)}
               >
                 {on[k] || k === 'screen' ? <Icon size={20} /> : <Off size={20} />}
@@ -363,7 +363,7 @@ export default function Room({
           <Button
             aria-label="Sair da sala"
             title="Sair da sala"
-            className="grid place-items-center h-12 w-16 rounded-full cursor-pointer bg-[#C43D5C] text-white"
+            className="grid place-items-center h-12 w-16 rounded-full cursor-pointer bg-[#C2413A] text-white"
             onClick={() => onLeave()}
           >
             <PhoneOff size={20} />
@@ -379,7 +379,7 @@ export default function Room({
           </Button>
         )}
         {host && students.length > 0 && (
-          <section className="rounded-3xl bg-card border border-border p-4 grid gap-3">
+          <section className="rounded-2xl bg-card border border-border p-4 grid gap-3">
             <h2>Quem pode transmitir</h2>
             <ul className="grid gap-2 max-h-52 overflow-y-auto">
               {students.map(p => (
@@ -410,7 +410,7 @@ export default function Room({
             </ul>
           </section>
         )}
-        <section className="rounded-3xl bg-card border border-border flex flex-col h-[32rem] lg:h-[calc(100dvh-11rem)] lg:max-h-[36rem]">
+        <section className="rounded-2xl bg-card border border-border flex flex-col h-[32rem] lg:h-[calc(100dvh-11rem)] lg:max-h-[36rem]">
           <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border">
             <h2>Chat</h2>
             <span className="pill" title={people.map(p => p.name).join(', ')}>
@@ -458,7 +458,7 @@ export default function Room({
                       </span>
                     )}
                     <p
-                      className={`rounded-2xl px-3 py-2 text-sm break-words [overflow-wrap:anywhere] ${own ? 'bg-[#7652C8] text-white rounded-tr-md' : 'bg-secondary rounded-tl-md'}`}
+                      className={`rounded-2xl px-3 py-2 text-sm break-words [overflow-wrap:anywhere] ${own ? 'bg-solid text-white rounded-tr-md' : 'bg-secondary rounded-tl-md'}`}
                     >
                       {m.text}
                     </p>
@@ -479,7 +479,7 @@ export default function Room({
             />
             <Button
               type="submit"
-              className="grid place-items-center size-11 flex-none rounded-full cursor-pointer bg-[#7652C8] text-white"
+              className="grid place-items-center size-11 flex-none rounded-full cursor-pointer bg-solid text-white"
               aria-label="Enviar"
             >
               <Send size={18} />

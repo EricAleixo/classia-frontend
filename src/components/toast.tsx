@@ -19,7 +19,7 @@ export default function Toaster() {
   return (
     <div
       role="status"
-      className="fixed inset-x-4 bottom-20 md:bottom-6 md:left-auto md:right-6 z-50 pointer-events-none flex justify-center"
+      className="fixed inset-x-4 bottom-24 md:bottom-6 md:left-auto md:right-6 z-50 pointer-events-none flex justify-center"
     >
       {t && (
         <p

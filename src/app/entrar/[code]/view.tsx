@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useContext, useEffect, useState } from 'react';
 import { SeedContext } from '@/lib/seed';
 import { Me, api, session, useLoad } from '@/lib/api';
+import { Cover } from '@/components/cards';
 import Auth from '@/components/auth';
 import { Failure, Loading, PageHeader, Shell } from '@/components/ui';
 import { toast } from '@/components/toast';
@@ -48,32 +49,37 @@ function Ask({ code }: { code: string }) {
   };
   return (
     <>
-      <PageHeader title="Convite de turma" />
-      <div className="card grid gap-3">
-        <h2 className="!text-xl">{data.name}</h2>
-        <p className="text-muted">Professor(a): {data.teacher}</p>
-        {data.description && <p>{data.description}</p>}
-        {data.status === 'MEMBER' ? (
-          <>
-            <p className="note">Você já faz parte desta turma.</p>
-            <Link href={`/turmas/${data.id}`} className="btn">
-              Abrir turma
-            </Link>
-          </>
-        ) : data.status === 'PENDING' ? (
-          <>
-            <p className="note">Pedido enviado. Aguarde o professor aprovar.</p>
-            <Link href="/turmas" className="btn ghost">
-              Ver minhas turmas
-            </Link>
-          </>
-        ) : data.full ? (
-          <p className="note bad">Esta turma está lotada. Fale com o professor.</p>
-        ) : (
-          <Button className="btn" disabled={busy} onClick={ask}>
-            {busy ? 'Enviando…' : 'Pedir para entrar'}
-          </Button>
-        )}
+      <div className={`card !p-0 overflow-hidden w-full max-w-lg mx-auto md:mt-8`}>
+        <Cover course={{ id: data.name }} className="h-36" />
+        <div className="grid gap-4 p-6">
+          <div>
+            <p className="text-sm text-muted">Você foi convidado para a turma</p>
+            <h1 className="break-words">{data.name}</h1>
+            <p className="text-muted mt-1">Professor(a): {data.teacher}</p>
+          </div>
+          {data.description && <p>{data.description}</p>}
+          {data.status === 'MEMBER' ? (
+            <>
+              <p className="note">Você já faz parte desta turma.</p>
+              <Link href={`/turmas/${data.id}`} className="btn">
+                Abrir turma
+              </Link>
+            </>
+          ) : data.status === 'PENDING' ? (
+            <>
+              <p className="note">Pedido enviado. Aguarde o professor aprovar.</p>
+              <Link href="/turmas" className="btn ghost">
+                Ver minhas turmas
+              </Link>
+            </>
+          ) : data.full ? (
+            <p className="note bad">Esta turma está lotada. Fale com o professor.</p>
+          ) : (
+            <Button className="btn" disabled={busy} onClick={ask}>
+              {busy ? 'Enviando…' : 'Pedir para entrar'}
+            </Button>
+          )}
+        </div>
       </div>
     </>
   );

@@ -195,7 +195,7 @@ export default function Notifications({ me }: { me: Profile }) {
         {unseen.length > 0 && (
           <span
             aria-hidden
-            className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 grid place-items-center rounded-full bg-[#D9497F] text-white text-[.65rem] font-bold"
+            className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 grid place-items-center rounded-full bg-[#C2413A] text-white text-[.65rem] font-bold"
           >
             {unseen.length > 9 ? '9+' : unseen.length}
           </span>
@@ -224,7 +224,7 @@ export default function Notifications({ me }: { me: Profile }) {
                       className={`flex gap-3 p-2.5 rounded-xl hover:bg-secondary ${fresh.includes(id) ? 'bg-card2' : ''}`}
                     >
                       <span
-                        className={`art ${color} grid place-items-center size-10 flex-none rounded-xl`}
+                        className={`chip ${color} grid place-items-center size-10 flex-none rounded-xl`}
                       >
                         <Icon size={18} />
                       </span>

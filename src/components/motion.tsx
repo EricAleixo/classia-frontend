@@ -11,8 +11,7 @@ export const Button = ({
   <motion.button
     type={type}
     disabled={disabled}
-    whileHover={disabled ? undefined : { y: -2 }}
-    whileTap={disabled ? undefined : { scale: 0.95 }}
+    whileTap={disabled ? undefined : { scale: 0.97 }}
     transition={{ type: 'spring', stiffness: 500, damping: 28 }}
     {...props}
   />
@@ -48,8 +47,7 @@ export const Rise = ({
     className={className}
     initial={useEnter({ opacity: 0, y: 14 })}
     animate={{ opacity: 1, y: 0 }}
-    transition={{ delay: Math.min(i, 10) * 0.05 }}
-    whileHover={{ y: -5 }}
+    transition={{ delay: Math.min(i, 8) * 0.04 }}
   >
     {children}
   </motion.div>

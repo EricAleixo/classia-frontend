@@ -74,20 +74,20 @@ function Agenda({ me }: { me: Me }) {
             {list.slice(0, 3).map(e => (
               <i
                 key={e.id}
-                className={`size-1.5 rounded-full ${e.live ? 'bg-[#A98AEF]' : 'bg-[#FFB357]'}`}
+                className={`size-1.5 rounded-full ${e.live ? 'bg-solid dark:bg-primary' : 'bg-[#c07a16]'}`}
               />
             ))}
           </span>
           {list.slice(0, 2).map(e => (
             <span
               key={e.id}
-              className={`hidden lg:block truncate rounded-md px-1.5 py-0.5 text-[.7rem] font-semibold text-white ${e.live ? 'bg-[#7652C8]' : 'bg-[#B5641B]'}`}
+              className={`hidden lg:block truncate rounded-md px-1.5 py-0.5 text-xs font-semibold text-white ${e.live ? 'bg-solid' : 'bg-[#8f5208]'}`}
             >
               {hour(e.at)} {e.title}
             </span>
           ))}
           {list.length > 2 && (
-            <span className="hidden lg:block text-[.7rem] text-muted">+{list.length - 2}</span>
+            <span className="hidden lg:block text-xs text-muted">+{list.length - 2}</span>
           )}
         </>
       ),
@@ -98,7 +98,7 @@ function Agenda({ me }: { me: Me }) {
   const item = (e: Event, date: boolean) => (
     <Link href={e.href} className="row !justify-start !items-start">
       <span
-        className={`art ${e.live ? 'tone-0' : 'tone-3'} grid place-items-center size-10 flex-none rounded-xl`}
+        className={`chip ${e.live ? 'tone-0' : 'tone-3'} grid place-items-center size-10 flex-none rounded-xl`}
       >
         {e.live ? <Radio size={18} /> : <ClipboardList size={18} />}
       </span>
@@ -143,22 +143,26 @@ function Agenda({ me }: { me: Me }) {
           />
           <p className="flex gap-4 mt-3 text-sm text-muted">
             <span className="flex items-center gap-2">
-              <i className="size-2.5 rounded-full bg-[#A98AEF]" />
+              <i className="size-2.5 rounded-full bg-solid dark:bg-primary" />
               Aula ao vivo
             </span>
             <span className="flex items-center gap-2">
-              <i className="size-2.5 rounded-full bg-[#FFB357]" />
+              <i className="size-2.5 rounded-full bg-[#c07a16]" />
               Prazo de atividade
             </span>
           </p>
         </div>
         <div className="grid gap-5 min-w-0">
           <Panel
-            title={new Date(`${day}T12:00`).toLocaleDateString('pt-BR', {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-            })}
+            title={
+              <span className="inline-block first-letter:uppercase">
+                {new Date(`${day}T12:00`).toLocaleDateString('pt-BR', {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                })}
+              </span>
+            }
           >
             <AnimatePresence mode="wait">
               <motion.ul
@@ -167,10 +171,10 @@ function Agenda({ me }: { me: Me }) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.12 }}
-                className="p-2"
+                className="rows"
               >
                 {selected.length === 0 ? (
-                  <li className="p-3 text-muted">Nada marcado neste dia.</li>
+                  <li className="px-5 py-4 text-muted">Nada marcado neste dia.</li>
                 ) : (
                   selected.map(e => <li key={e.id}>{item(e, false)}</li>)
                 )}
@@ -178,9 +182,9 @@ function Agenda({ me }: { me: Me }) {
             </AnimatePresence>
           </Panel>
           <Panel title="Próximos compromissos">
-            <ul className="p-2">
+            <ul className="rows">
               {upcoming.length === 0 ? (
-                <li className="p-3 text-muted">Nada agendado.</li>
+                <li className="px-5 py-4 text-muted">Nada agendado.</li>
               ) : (
                 upcoming.map(e => <li key={e.id}>{item(e, true)}</li>)
               )}

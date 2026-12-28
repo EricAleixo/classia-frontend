@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react';
 
 // preferências ficam no navegador; a classe no <html> é aplicada antes da primeira pintura (layout.tsx)
-export type Pref = 'tema' | 'menu-fixo' | 'sem-animacao' | 'cursos-visao';
+export type Pref = 'tema' | 'menu-recolhido' | 'sem-animacao' | 'cursos-visao';
 
 const read = (k: Pref) => {
   try {
@@ -14,7 +14,7 @@ const read = (k: Pref) => {
 
 export function setPref(k: Pref, v: string) {
   localStorage.setItem(k, v);
-  if (k === 'tema') document.documentElement.classList.toggle('dark', v !== 'light');
+  if (k === 'tema') document.documentElement.classList.toggle('dark', v === 'dark');
   if (k === 'sem-animacao') document.documentElement.classList.toggle('no-motion', v === '1');
   dispatchEvent(new Event('prefs'));
 }

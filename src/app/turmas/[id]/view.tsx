@@ -2,15 +2,15 @@
 import { ask } from '@/components/confirm';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { BookOpen, ClipboardList, Trash2, Users } from 'lucide-react';
+import { BookOpen, ClipboardList, Copy, Link2, Trash2, Users } from 'lucide-react';
 import Switch from '@/components/switch';
-import { Copy, Link2 } from 'lucide-react';
 import { Me, api, useLoad } from '@/lib/api';
-import { Empty, Failure, Form, Loading, PageHeader, Panel, Shell } from '@/components/ui';
+import { Crumbs, Empty, Failure, Form, Loading, Panel, Shell } from '@/components/ui';
 import { toast } from '@/components/toast';
 import { AddCourses, EditClassroom, NewActivity, NewCourse } from '@/components/actions';
 import { ActivityBlock, CourseCards } from '@/components/cards';
 import { Avatar, Button } from '@/components/motion';
+import { initials, tone } from '@/lib/format';
 
 export default function Page() {
   return <Shell>{me => <Room me={me} />}</Shell>;
@@ -52,55 +52,83 @@ function Room({ me }: { me: Me }) {
   );
   return (
     <>
-      <PageHeader crumbs={[['/turmas', 'Turmas']]} title={data.name} subtitle={data.description}>
-        {teacher && (
-          <>
-            <EditClassroom room={data} onDone={reload} />
+      <Crumbs crumbs={[['/turmas', 'Turmas']]} title={data.name} />
+      <header className={`card md:!p-6 flex flex-wrap items-center gap-5 ${tone(id)}`}>
+        <span className="art grid place-items-center size-18 flex-none rounded-2xl font-display text-2xl font-bold">
+          {initials(data.name)}
+        </span>
+        <div className="min-w-0 mr-auto">
+          <h1 className="break-words">{data.name}</h1>
+          {data.description && <p className="text-muted">{data.description}</p>}
+          <p className="flex flex-wrap items-center gap-x-5 gap-y-1 mt-2 text-sm">
+            <span className="flex items-center gap-2">
+              <Avatar
+                name={data.teacher.name}
+                url={data.teacher.avatarUrl}
+                className="!size-6 !text-xs"
+              />
+              {data.teacher.name}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Users size={16} className="text-muted" />
+              {data.members.length}
+              {data.capacity ? ` de ${data.capacity} vagas` : ' na turma'}
+            </span>
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {teacher && (
+            <>
+              <EditClassroom room={data} onDone={reload} />
+              <Button
+                className="btn danger"
+                onClick={async () => {
+                  if (
+                    await ask({
+                      title: 'Excluir turma',
+                      text: `Excluir “${data.name}”? As atividades da turma, as entregas dos alunos e as aulas ao vivo só dela são apagadas. Os cursos e as gravações continuam. Não dá para desfazer.`,
+                      action: 'Excluir',
+                      danger: true,
+                    })
+                  )
+                    await api(`classrooms/${id}`, 'DELETE').then(() => {
+                      location.href = '/turmas';
+                    }, fail);
+                }}
+              >
+                <Trash2 size={16} />
+                Excluir turma
+              </Button>
+            </>
+          )}
+          {!teacher && (
             <Button
               className="btn danger"
               onClick={async () => {
                 if (
                   await ask({
-                    title: 'Excluir turma',
-                    text: `Excluir “${data.name}”? As atividades da turma, as entregas dos alunos e as aulas ao vivo só dela são apagadas. Os cursos e as gravações continuam. Não dá para desfazer.`,
-                    action: 'Excluir',
+                    title: 'Sair da turma',
+                    text: `Sair de ${data.name}?`,
+                    action: 'Sair',
                     danger: true,
                   })
                 )
-                  await api(`classrooms/${id}`, 'DELETE').then(() => {
+                  await api(`classrooms/${id}/membership`, 'DELETE').then(() => {
                     location.href = '/turmas';
                   }, fail);
               }}
             >
-              <Trash2 size={16} />
-              Excluir turma
+              Sair da turma
             </Button>
-          </>
-        )}
-        {!teacher && (
-          <Button
-            className="btn danger"
-            onClick={async () => {
-              if (
-                await ask({
-                  title: 'Sair da turma',
-                  text: `Sair de ${data.name}?`,
-                  action: 'Sair',
-                  danger: true,
-                })
-              )
-                await api(`classrooms/${id}/membership`, 'DELETE').then(() => {
-                  location.href = '/turmas';
-                }, fail);
-            }}
-          >
-            Sair da turma
-          </Button>
-        )}
-      </PageHeader>
-      <div className="grid gap-5 items-start lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="grid gap-4 min-w-0">
+          )}
+        </div>
+      </header>
+      <div
+        className={`grid gap-6 items-start ${teacher ? 'xl:grid-cols-[minmax(0,1fr)_20rem]' : ''}`}
+      >
+        <div className="grid gap-5 min-w-0">
           <Switch
+            line
             label="Conteúdo da turma"
             value={view}
             onChange={setTab}
@@ -141,9 +169,9 @@ function Room({ me }: { me: Me }) {
                 )}
               </div>
               {!mine ? (
-                <Loading count={2} />
+                <Loading count={3} />
               ) : mine.length === 0 ? (
-                <Empty>Nenhum curso nesta turma ainda.</Empty>
+                <Empty icon={BookOpen}>Nenhum curso nesta turma ainda.</Empty>
               ) : (
                 <CourseCards courses={mine} student={!teacher} />
               )}
@@ -165,13 +193,13 @@ function Room({ me }: { me: Me }) {
                   title={`Pedidos para entrar (${data.requests.length})`}
                   action={full && <span className="pill live">Turma lotada</span>}
                 >
-                  <ul className="p-2">
+                  <ul className="rows">
                     {data.requests.map((r: any) => (
                       <li key={r.userId} className="row flex-wrap">
                         <Avatar name={r.user.name} url={r.user.avatarUrl} />
                         <span className="mr-auto min-w-0 break-words">{r.user.name}</span>
                         <Button
-                          className="btn"
+                          className="btn small"
                           disabled={full}
                           aria-label={`Aprovar ${r.user.name}`}
                           onClick={() => decide(r.userId, true)}
@@ -179,7 +207,7 @@ function Room({ me }: { me: Me }) {
                           Aprovar
                         </Button>
                         <Button
-                          className="btn danger"
+                          className="btn danger small"
                           aria-label={`Recusar ${r.user.name}`}
                           onClick={() => decide(r.userId, false)}
                         >
@@ -219,7 +247,7 @@ function Room({ me }: { me: Me }) {
                           {teacher && (
                             <td className="text-right">
                               <Button
-                                className="btn danger"
+                                className="btn danger small"
                                 aria-label={`Remover ${m.user.name}`}
                                 onClick={async () => {
                                   if (
@@ -252,64 +280,68 @@ function Room({ me }: { me: Me }) {
             </div>
           )}
         </div>
-        <Panel title="Informações">
-          <div className="panel-body grid gap-4">
-            <div>
-              <p className="text-sm text-muted">Professor(a)</p>
-              <p className="font-semibold">{data.teacher.name}</p>
-            </div>
+        {teacher && (
+          <aside className="grid gap-6 min-w-0 md:grid-cols-2 xl:grid-cols-1 items-start">
             {data.code && (
-              <div className="grid gap-2">
-                <div>
-                  <p className="text-sm text-muted">Código de acesso</p>
-                  <p className="text-2xl font-semibold tracking-widest">{data.code}</p>
+              <Panel title="Convidar alunos">
+                <div className="panel-body grid gap-3">
+                  <button
+                    type="button"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-primary bg-secondary px-4 py-3 cursor-pointer text-left"
+                    aria-label={`Copiar o código ${data.code}`}
+                    onClick={() => copy(data.code, 'Código copiado.')}
+                  >
+                    <span>
+                      <span className="block text-sm text-muted">Código da turma</span>
+                      <b className="font-display text-2xl tracking-[0.12em]">{data.code}</b>
+                    </span>
+                    <Copy size={18} className="flex-none text-primary" />
+                  </button>
+                  <Button
+                    className="btn"
+                    onClick={() =>
+                      copy(`${location.origin}/entrar/${data.code}`, 'Link de convite copiado.')
+                    }
+                  >
+                    <Link2 size={16} />
+                    Copiar link de convite
+                  </Button>
+                  <p className="text-sm text-muted">
+                    Quem usar o link ou o código entra só depois da sua aprovação.
+                  </p>
                 </div>
-                <Button
-                  className="btn"
-                  onClick={() =>
-                    copy(`${location.origin}/entrar/${data.code}`, 'Link de convite copiado.')
-                  }
+              </Panel>
+            )}
+            <Panel title="Vagas">
+              <div className="panel-body">
+                <Form
+                  key={String(data.capacity)}
+                  submit="Salvar limite"
+                  done="Limite atualizado."
+                  onSubmit={async d => {
+                    await api(`classrooms/${id}`, 'PATCH', {
+                      capacity: d.get('capacity') ? Number(d.get('capacity')) : null,
+                    });
+                    reload();
+                  }}
                 >
-                  <Link2 size={16} />
-                  Copiar link de convite
-                </Button>
-                <Button className="btn ghost" onClick={() => copy(data.code, 'Código copiado.')}>
-                  <Copy size={16} />
-                  Copiar código
-                </Button>
-                <p className="text-sm text-muted">
-                  Quem usar o link ou o código entra só depois da sua aprovação.
-                </p>
+                  <label>
+                    Limite de alunos
+                    <input
+                      name="capacity"
+                      type="number"
+                      min={1}
+                      max={1000}
+                      defaultValue={data.capacity ?? ''}
+                      placeholder="Sem limite"
+                      className="field"
+                    />
+                  </label>
+                </Form>
               </div>
-            )}
-            {teacher && (
-              <Form
-                key={String(data.capacity)}
-                submit="Salvar limite"
-                done="Limite atualizado."
-                onSubmit={async d => {
-                  await api(`classrooms/${id}`, 'PATCH', {
-                    capacity: d.get('capacity') ? Number(d.get('capacity')) : null,
-                  });
-                  reload();
-                }}
-              >
-                <label>
-                  Limite de alunos
-                  <input
-                    name="capacity"
-                    type="number"
-                    min={1}
-                    max={1000}
-                    defaultValue={data.capacity ?? ''}
-                    placeholder="Sem limite"
-                    className="field"
-                  />
-                </label>
-              </Form>
-            )}
-          </div>
-        </Panel>
+            </Panel>
+          </aside>
+        )}
       </div>
     </>
   );

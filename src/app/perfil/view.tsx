@@ -1,7 +1,6 @@
 'use client';
 import { api } from '@/lib/api';
 import { Profile, setMe } from '@/lib/me';
-import { Arcs } from '@/components/cards';
 import ImageInput from '@/components/image-input';
 import { Avatar } from '@/components/motion';
 import { Form, PageHeader, Panel, Shell, roles } from '@/components/ui';
@@ -14,39 +13,33 @@ function ProfilePage({ me }: { me: Profile }) {
   return (
     <>
       <PageHeader title="Meu perfil" subtitle="Como você aparece para a turma." />
-      <div className="panel overflow-hidden">
-        <div className="art tone-0 h-32">
-          <Arcs />
-        </div>
-        <div className="panel-body !pt-0 flex flex-wrap items-end gap-4">
-          <Avatar
-            name={me.name}
-            url={me.avatarUrl}
-            className="!size-28 !text-4xl -mt-14 ring-4 ring-card relative"
-          />
-          <div className="min-w-0 mr-auto pt-3">
+      <div className="grid gap-6 items-start lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <section className="card !p-6 grid gap-5 justify-items-center text-center">
+          <Avatar name={me.name} url={me.avatarUrl} className="!size-32 !text-5xl font-display" />
+          <div className="min-w-0 max-w-full grid gap-1 justify-items-center">
             <h2 className="!text-xl break-words">{me.name}</h2>
             <p className="text-muted break-all">{me.email}</p>
             <span className="pill mt-1">{roles[me.role]}</span>
           </div>
-          <ImageInput
-            path="me/avatar"
-            max={512}
-            label={me.avatarUrl ? 'Trocar foto' : 'Colocar foto'}
-            has={!!me.avatarUrl}
-            onDone={setMe}
-          />
-        </div>
-      </div>
-      <Panel title="Seus dados">
-        <div className="panel-body">
-          <Form
-            key={`${me.name}|${me.bio}`}
-            submit="Salvar perfil"
-            done="Perfil salvo."
-            onSubmit={async d => setMe(await api('me', 'PATCH', Object.fromEntries(d)))}
-          >
-            <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid justify-items-center border-t border-border pt-5 w-full">
+            <ImageInput
+              path="me/avatar"
+              max={512}
+              label={me.avatarUrl ? 'Trocar foto' : 'Colocar foto'}
+              has={!!me.avatarUrl}
+              onDone={setMe}
+            />
+          </div>
+        </section>
+        <Panel title="Seus dados">
+          <div className="panel-body">
+            <Form
+              key={`${me.name}|${me.bio}`}
+              compact
+              submit="Salvar perfil"
+              done="Perfil salvo."
+              onSubmit={async d => setMe(await api('me', 'PATCH', Object.fromEntries(d)))}
+            >
               <label>
                 Nome
                 <input
@@ -60,16 +53,25 @@ function ProfilePage({ me }: { me: Profile }) {
               </label>
               <label>
                 E-mail
-                <input value={me.email ?? ''} readOnly className="field opacity-60" />
+                <input
+                  value={me.email ?? ''}
+                  readOnly
+                  className="field !bg-card2 !border-border text-muted"
+                />
               </label>
-            </div>
-            <label>
-              Sobre você (opcional)
-              <textarea name="bio" maxLength={300} defaultValue={me.bio ?? ''} className="field" />
-            </label>
-          </Form>
-        </div>
-      </Panel>
+              <label>
+                Sobre você (opcional)
+                <textarea
+                  name="bio"
+                  maxLength={300}
+                  defaultValue={me.bio ?? ''}
+                  className="field"
+                />
+              </label>
+            </Form>
+          </div>
+        </Panel>
+      </div>
     </>
   );
 }

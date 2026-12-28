@@ -5,16 +5,25 @@ import { ask } from '@/components/confirm';
 import { Button } from '@/components/motion';
 import { toast } from '@/components/toast';
 import { useState } from 'react';
-import { BookOpen, CheckCircle2, ClipboardList, Circle, Trash2 } from 'lucide-react';
+import {
+  BookOpen,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ClipboardList,
+  Layers,
+  Play,
+  PlayCircle,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import Switch from '@/components/switch';
 import { NewLesson } from '@/components/new-lesson';
 import { Me, api, useLoad } from '@/lib/api';
-import { Cover } from '@/components/cards';
 import ImageInput from '@/components/image-input';
 import { CourseRooms, EditCourse, NewActivity } from '@/components/actions';
-import { ActivityBlock } from '@/components/cards';
-import { tone } from '@/lib/format';
-import { Empty, Failure, Form, Loading, PageHeader, Panel, Progress, Shell } from '@/components/ui';
+import { ActivityBlock, Cover } from '@/components/cards';
+import { Crumbs, Empty, Failure, Form, Loading, Panel, Progress, Shell } from '@/components/ui';
 
 export default function Page() {
   return <Shell>{me => <Course me={me} />}</Shell>;
@@ -33,147 +42,214 @@ function Course({ me }: { me: Me }) {
   const all = data.modules.flatMap((m: any) => m.lessons);
   const done = all.filter((l: any) => l.progress[0]?.completed).length;
   const next = all.find((l: any) => !l.progress[0]?.completed);
+  const count = `${data.modules.length} ${data.modules.length === 1 ? 'módulo' : 'módulos'}`;
+  const remove = async () => {
+    if (
+      await ask({
+        title: 'Excluir curso',
+        text: `Excluir “${data.title}”? Os módulos, aulas, vídeos, materiais, o progresso dos alunos e as atividades do curso, com entregas e notas, são apagados. Turmas, aulas ao vivo e gravações continuam. Não dá para desfazer.`,
+        action: 'Excluir',
+        danger: true,
+      })
+    )
+      await api(`courses/${id}`, 'DELETE').then(
+        () => {
+          toast('Curso excluído.');
+          router.push('/cursos');
+        },
+        e => toast(e.message, false),
+      );
+  };
+  let position = 0; // numeração corrida das aulas, que atravessa os módulos
   return (
     <>
-      <PageHeader
-        crumbs={[['/cursos', 'Cursos']]}
-        title={data.title}
-        subtitle={`${all.length} ${all.length === 1 ? 'aula' : 'aulas'}`}
-      >
-        {teacher && rooms.data && (
-          <CourseRooms
-            course={data}
-            rooms={rooms.data}
-            onDone={() => {
-              reload();
-              activities.reload();
-            }}
-          />
-        )}
-        {teacher && (
-          <>
-            <EditCourse course={data} onDone={reload} />
-            <Button
-              className="btn danger"
-              onClick={async () => {
-                if (
-                  await ask({
-                    title: 'Excluir curso',
-                    text: `Excluir “${data.title}”? Os módulos, aulas, vídeos, materiais, o progresso dos alunos e as atividades do curso, com entregas e notas, são apagados. Turmas, aulas ao vivo e gravações continuam. Não dá para desfazer.`,
-                    action: 'Excluir',
-                    danger: true,
-                  })
-                )
-                  await api(`courses/${id}`, 'DELETE').then(
-                    () => {
-                      toast('Curso excluído.');
-                      router.push('/cursos');
-                    },
-                    e => toast(e.message, false),
-                  );
-              }}
-            >
-              <Trash2 size={16} />
-              Excluir curso
-            </Button>
-          </>
-        )}
-        {!teacher && next && (
-          <Link href={`/aulas/${next.id}`} className="btn">
-            {done ? 'Continuar' : 'Começar'}
-          </Link>
-        )}
-      </PageHeader>
-      <div className={`${tone(data.id)} relative`}>
-        <Cover course={data} className="w-full h-40 md:h-52 rounded-3xl" />
-        {teacher && (
-          <ImageInput
-            overlay
-            path={`courses/${id}/cover`}
-            max={1280}
-            label="Capa"
-            has={!!data.coverUrl}
-            onDone={reload}
-          />
-        )}
-      </div>
-      <div className="grid gap-5 items-start lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="grid gap-4 min-w-0">
-          <Switch
-            label="Conteúdo do curso"
-            value={view}
-            onChange={setView}
-            options={[
-              { value: 'aulas', label: 'Aulas', icon: BookOpen, count: all.length },
-              {
-                value: 'atividades',
-                label: 'Atividades',
-                icon: ClipboardList,
-                count: mine?.length,
-              },
-            ]}
-          />
-          {view === 'aulas' ? (
-            <>
-              {data.modules.length === 0 && (
-                <Empty>
-                  {teacher
-                    ? 'Comece criando o primeiro módulo abaixo.'
-                    : 'Este curso ainda não tem aulas.'}
-                </Empty>
+      <Crumbs crumbs={[['/cursos', 'Cursos']]} title={data.title} />
+      <section className="hero grid lg:grid-cols-[minmax(0,1fr)_minmax(0,40%)]">
+        <div className="p-6 md:p-8 grid gap-6 content-between order-2 lg:order-1 min-w-0">
+          <div className="grid gap-3">
+            <h1 className="!text-3xl lg:!text-4xl break-words">{data.title}</h1>
+            <p className="soft flex flex-wrap gap-x-5 gap-y-1">
+              <span className="flex items-center gap-2">
+                <Layers size={16} />
+                {count}
+              </span>
+              <span className="flex items-center gap-2">
+                <PlayCircle size={16} />
+                {all.length} {all.length === 1 ? 'aula' : 'aulas'}
+              </span>
+              {data.classrooms.length > 0 && (
+                <span className="flex items-center gap-2">
+                  <Users size={16} />
+                  {data.classrooms.map((c: any) => c.name).join(', ')}
+                </span>
               )}
-              {data.modules.map((m: any, n: number) => (
-                <Panel
-                  key={m.id}
-                  title={m.title}
-                  action={
-                    <span className="text-sm text-muted">
-                      Módulo {n + 1} · {m.lessons.length}{' '}
-                      {m.lessons.length === 1 ? 'aula' : 'aulas'}
+            </p>
+          </div>
+          {teacher ? (
+            <div className="on-dark flex flex-wrap gap-2">
+              {rooms.data && (
+                <CourseRooms
+                  course={data}
+                  rooms={rooms.data}
+                  onDone={() => {
+                    reload();
+                    activities.reload();
+                  }}
+                />
+              )}
+              <EditCourse course={data} onDone={reload} />
+              <Button className="btn" onClick={remove}>
+                <Trash2 size={16} />
+                Excluir curso
+              </Button>
+            </div>
+          ) : (
+            all.length > 0 && (
+              <div className="grid gap-5">
+                <div className="grid gap-1.5 max-w-md">
+                  <Progress done={done} total={all.length} />
+                  <p className="soft text-sm">
+                    {done} de {all.length}{' '}
+                    {all.length === 1 ? 'aula concluída' : 'aulas concluídas'}
+                  </p>
+                </div>
+                {next ? (
+                  <Link href={`/aulas/${next.id}`} className="btn accent justify-self-start">
+                    <Play size={17} fill="currentColor" />
+                    {done ? 'Continuar curso' : 'Começar curso'}
+                  </Link>
+                ) : (
+                  <p className="flex items-center gap-2 font-semibold text-accent">
+                    <CheckCircle2 size={19} />
+                    Você concluiu este curso
+                  </p>
+                )}
+              </div>
+            )
+          )}
+        </div>
+        <div className="relative order-1 lg:order-2 lg:min-h-64">
+          <Cover
+            course={data}
+            className="size-full min-h-44 max-h-96 lg:absolute lg:inset-0 lg:max-h-none lg:min-h-0 rounded-t-2xl lg:rounded-l-none lg:rounded-r-2xl"
+          />
+          {teacher && (
+            <ImageInput
+              overlay
+              path={`courses/${id}/cover`}
+              max={1280}
+              label="Trocar capa"
+              has={!!data.coverUrl}
+              onDone={reload}
+            />
+          )}
+        </div>
+      </section>
+      <Switch
+        line
+        label="Conteúdo do curso"
+        value={view}
+        onChange={setView}
+        options={[
+          { value: 'aulas', label: 'Conteúdo', icon: BookOpen, count: all.length },
+          { value: 'atividades', label: 'Atividades', icon: ClipboardList, count: mine?.length },
+        ]}
+      />
+      {view === 'atividades' ? (
+        <ActivityBlock
+          teacher={teacher}
+          activities={mine}
+          empty="Nenhuma atividade para o curso todo."
+          action={teacher && <NewActivity rooms={[]} courses={[data]} onDone={activities.reload} />}
+        />
+      ) : (
+        <div
+          className={`grid gap-6 items-start ${teacher ? 'xl:grid-cols-[minmax(0,1fr)_20rem]' : ''}`}
+        >
+          <div className="grid gap-4 min-w-0">
+            {data.modules.length === 0 && (
+              <Empty icon={Layers}>
+                {teacher
+                  ? 'Comece criando o primeiro módulo. As aulas ficam dentro dele.'
+                  : 'Este curso ainda não tem aulas.'}
+              </Empty>
+            )}
+            {data.modules.map((m: any, n: number) => {
+              const ended = m.lessons.filter((l: any) => l.progress[0]?.completed).length;
+              return (
+                <details key={m.id} open className="panel">
+                  <summary className="flex items-center gap-4 px-5 py-4">
+                    <span className="min-w-0 mr-auto">
+                      <span className="block text-sm text-muted">Módulo {n + 1}</span>
+                      <h2 className="break-words">{m.title}</h2>
                     </span>
-                  }
-                >
-                  <div className="p-2 grid gap-2">
+                    <span className="text-sm text-muted whitespace-nowrap">
+                      {teacher
+                        ? `${m.lessons.length} ${m.lessons.length === 1 ? 'aula' : 'aulas'}`
+                        : `${ended} de ${m.lessons.length}`}
+                    </span>
+                    <ChevronDown size={19} className="chevron flex-none text-muted" />
+                  </summary>
+                  <div className="border-t border-border">
                     {m.lessons.length === 0 ? (
-                      <p className="px-3 py-2 text-muted">Nenhuma aula neste módulo.</p>
+                      <p className="px-5 py-4 text-muted">Nenhuma aula neste módulo.</p>
                     ) : (
-                      <ul>
-                        {m.lessons.map((l: any) => (
-                          <li key={l.id}>
-                            <Link href={`/aulas/${l.id}`} className="row">
-                              {!teacher &&
-                                (l.progress[0]?.completed ? (
-                                  <CheckCircle2
-                                    className="text-success flex-none"
-                                    aria-label="Concluída"
-                                  />
-                                ) : (
-                                  <Circle
-                                    className="text-muted flex-none"
-                                    aria-label="Não concluída"
-                                  />
-                                ))}
-                              <span className="mr-auto min-w-0 break-words">{l.title}</span>
-                              {teacher && (
-                                <span className={l.published ? 'pill ok' : 'pill'}>
-                                  {l.published ? 'Publicada' : 'Rascunho'}
+                      <ol className="rows">
+                        {m.lessons.map((l: any) => {
+                          position++;
+                          const finished = l.progress[0]?.completed;
+                          const current = !teacher && l.id === next?.id;
+                          return (
+                            <li key={l.id}>
+                              <Link
+                                href={`/aulas/${l.id}`}
+                                className={`row group ${current ? '!bg-secondary' : ''}`}
+                              >
+                                <span
+                                  className={`grid place-items-center size-8 flex-none rounded-full text-sm font-semibold tabular-nums ${finished ? 'bg-solid text-white' : current ? 'bg-accent text-[#10261f]' : 'border border-border text-muted'}`}
+                                >
+                                  {finished ? (
+                                    <Check size={16} strokeWidth={3} aria-label="Concluída" />
+                                  ) : current ? (
+                                    <Play size={13} fill="currentColor" aria-label="Próxima" />
+                                  ) : (
+                                    position
+                                  )}
                                 </span>
-                              )}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
+                                <span
+                                  className={`mr-auto min-w-0 break-words group-hover:underline underline-offset-3 ${current ? 'font-semibold' : ''}`}
+                                >
+                                  {l.title}
+                                </span>
+                                {teacher ? (
+                                  <span className={l.published ? 'pill ok' : 'pill warn'}>
+                                    {l.published ? 'Publicada' : 'Rascunho'}
+                                  </span>
+                                ) : (
+                                  current && (
+                                    <span className="link text-sm whitespace-nowrap">Assistir</span>
+                                  )
+                                )}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ol>
                     )}
                     {teacher && (
-                      <div className="px-1 pb-1">
+                      <div className="px-5 py-4 border-t border-border">
                         <NewLesson module={m} onDone={reload} />
                       </div>
                     )}
                   </div>
-                </Panel>
-              ))}
-              {teacher && (
-                <div className="card">
+                </details>
+              );
+            })}
+          </div>
+          {teacher && (
+            <aside className="grid gap-6 min-w-0">
+              <Panel title="Novo módulo">
+                <div className="panel-body">
                   <Form
                     submit="Adicionar módulo"
                     done="Módulo criado."
@@ -183,68 +259,60 @@ function Course({ me }: { me: Me }) {
                     }}
                   >
                     <label>
-                      Novo módulo
-                      <input name="title" required minLength={2} className="field" />
+                      Nome do módulo
+                      <input
+                        name="title"
+                        required
+                        minLength={2}
+                        placeholder="Ex.: Funções"
+                        className="field"
+                      />
                     </label>
                   </Form>
                 </div>
-              )}
-            </>
-          ) : (
-            <>
-              <ActivityBlock
-                teacher={teacher}
-                activities={mine}
-                empty="Nenhuma atividade para o curso todo."
-                action={
-                  teacher && <NewActivity rooms={[]} courses={[data]} onDone={activities.reload} />
-                }
-              />
-            </>
+              </Panel>
+              <Panel title="Publicação">
+                <div className="panel-body grid gap-4">
+                  <dl className="grid grid-cols-2 gap-3">
+                    <div>
+                      <dd className="font-display text-2xl font-bold">
+                        {all.filter((l: any) => l.published).length}
+                      </dd>
+                      <dt className="text-sm text-muted">Aulas publicadas</dt>
+                    </div>
+                    <div>
+                      <dd className="font-display text-2xl font-bold">
+                        {all.filter((l: any) => !l.published).length}
+                      </dd>
+                      <dt className="text-sm text-muted">Em rascunho</dt>
+                    </div>
+                  </dl>
+                  <div className="border-t border-border pt-4">
+                    <p className="text-sm text-muted mb-2">Turmas com acesso</p>
+                    {data.classrooms.length ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {data.classrooms.map((c: any) => (
+                          <Link
+                            key={c.id}
+                            href={`/turmas/${c.id}`}
+                            className="pill hover:underline"
+                          >
+                            {c.name}
+                          </Link>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="note warn text-sm">
+                        Nenhuma turma vê este curso ainda. Use o botão Turmas para liberar o acesso.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </Panel>
+            </aside>
           )}
         </div>
-        <Panel title="Resumo">
-          <div className="panel-body grid gap-3">
-            <div>
-              <p className="text-sm text-muted mb-1">Turmas</p>
-              {data.classrooms.length ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {data.classrooms.map((c: any) => (
-                    <Link key={c.id} href={`/turmas/${c.id}`} className="pill">
-                      {c.name}
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm">Nenhuma turma ainda.</p>
-              )}
-            </div>
-            <dl className="grid grid-cols-2 gap-3">
-              <div>
-                <dt className="text-sm text-muted">Módulos</dt>
-                <dd className="text-2xl font-semibold">{data.modules.length}</dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted">Aulas</dt>
-                <dd className="text-2xl font-semibold">{all.length}</dd>
-              </div>
-            </dl>
-            {teacher ? (
-              <p className="text-sm text-muted">
-                {all.filter((l: any) => l.published).length} publicada(s),{' '}
-                {all.filter((l: any) => !l.published).length} em rascunho.
-              </p>
-            ) : (
-              <>
-                <Progress done={done} total={all.length} />
-                <p className="text-sm text-muted">
-                  {done} de {all.length} concluídas
-                </p>
-              </>
-            )}
-          </div>
-        </Panel>
-      </div>
+      )}
     </>
   );
 }

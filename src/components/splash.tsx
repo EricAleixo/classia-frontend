@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-// abertura ao carregar a página: o símbolo é traçado e apagado em ciclo até a tela ficar pronta.
+const RING = 'M70.51 23.87A33 33 0 1 0 70.51 72.13';
+
+// abertura ao carregar a página: o "C" da marca é traçado e apagado em ciclo até a tela ficar pronta.
 // A animação é só CSS, para aparecer antes de o JavaScript chegar.
 export default function Splash() {
   const [state, setState] = useState<'on' | 'out' | 'off'>('on');
@@ -24,37 +26,19 @@ export default function Splash() {
   if (state === 'off') return null;
   return (
     <div aria-hidden className="splash" data-out={state === 'out'}>
-      <svg viewBox="30 14 832 916" className="size-28">
-        <defs>
-          {/* um traço circular largo descobre o símbolo, acompanhando a curva do "C" */}
-          <mask id="splash-trace" maskUnits="userSpaceOnUse" x="0" y="0" width="900" height="940">
-            <circle
-              className="trace"
-              cx="446"
-              cy="470"
-              r="260"
-              fill="none"
-              stroke="#fff"
-              strokeWidth="520"
-              pathLength="100"
-              transform="translate(0 940) scale(1 -1)"
-            />
-          </mask>
-          <g id="splash-mark">
-            <path
-              fill="#A98AEF"
-              fillRule="evenodd"
-              d="M152 737C85 670 40 575 40 470C40 230 250 42 495 42C640 42 750 100 820 185C850 222 842 280 808 308C775 335 725 332 698 308C660 278 618 260 570 260C480 258 405 320 372 415C355 470 325 502 272 507C195 515 142 575 142 655C142 690 145 712 152 737ZM343 406a78 78 0 1 0-156 0a78 78 0 1 0 156 0Z"
-            />
-            <path
-              fill="#EDE5FF"
-              d="M300 543C345 543 385 565 412 603C480 690 570 737 670 738C730 740 780 722 815 716C838 712 842 736 830 752C750 845 640 903 510 903C330 903 180 780 180 665C180 598 232 543 300 543Z"
-            />
-            <circle fill="#EDE5FF" cx="748" cy="623" r="88" />
-          </g>
-        </defs>
-        <use href="#splash-mark" opacity="0.12" />
-        <use href="#splash-mark" mask="url(#splash-trace)" />
+      <svg
+        viewBox="0 0 96 96"
+        className="size-28"
+        fill="none"
+        strokeWidth="15"
+        strokeLinecap="round"
+      >
+        <path d={RING} stroke="#fff" opacity="0.14" />
+        <path d={RING} stroke="#fff" pathLength="100" className="trace" />
+        <path
+          fill="#FFC83D"
+          d="M43.5 35.2C43.5 32.5 46.4 30.9 48.7 32.3L69 44.8C71.3 46.2 71.3 49.8 69 51.2L48.7 63.7C46.4 65.1 43.5 63.5 43.5 60.8Z"
+        />
       </svg>
     </div>
   );

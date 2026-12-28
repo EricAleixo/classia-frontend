@@ -3,7 +3,7 @@ import { ask } from './confirm';
 import { useState } from 'react';
 import { Film, Trash2 } from 'lucide-react';
 import { api, useLoad } from '@/lib/api';
-import { size, tone, when } from '@/lib/format';
+import { size, when } from '@/lib/format';
 import { Button, Rise } from './motion';
 import Select, { Option } from './select';
 import { Form, Modal, Empty, Loading } from './ui';
@@ -78,12 +78,14 @@ export function Recordings({ liveId, refresh = 0 }: { liveId?: string; refresh?:
     );
   if (!list) return <Loading count={2} />;
   if (!list.length)
-    return <Empty>Nenhuma gravação salva. Grave uma aula ao vivo e ela aparece aqui.</Empty>;
+    return (
+      <Empty icon={Film}>Nenhuma gravação salva. Grave uma aula ao vivo e ela aparece aqui.</Empty>
+    );
   return (
     <div className="grid-cards">
       {list.map((r, i) => (
         <Rise key={r.id} i={i}>
-          <div className={`glow-card ${tone(r.id)} !flex flex-col`}>
+          <div className="tile">
             <video
               src={r.url}
               controls
@@ -102,7 +104,7 @@ export function Recordings({ liveId, refresh = 0 }: { liveId?: string; refresh?:
                 </p>
               </div>
               <div className="flex items-center gap-2 mt-auto">
-                <Modal label="Usar em uma aula" icon={Film} color="tone-5" ghost hint={r.title}>
+                <Modal label="Usar em uma aula" icon={Film} color="tone-1" ghost hint={r.title}>
                   <UseInLesson recording={r} />
                 </Modal>
                 <Button

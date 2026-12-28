@@ -58,7 +58,7 @@ export const JoinClassroom = ({ onDone }: { onDone: () => void }) => (
   <Modal
     label="Entrar em turma"
     icon={KeyRound}
-    color="tone-5"
+    color="tone-2"
     hint="O professor precisa aprovar o seu pedido."
   >
     <Form
@@ -154,7 +154,7 @@ const Pick = ({
       name={name}
       value={value}
       defaultChecked={checked}
-      className="size-5 accent-[#7652C8] flex-none"
+      className="size-5 accent-solid flex-none"
     />
     <span className="min-w-0">
       <span className="block break-words">{label}</span>
@@ -567,9 +567,18 @@ function ScheduleForm({
   );
 }
 
-export const ScheduleLive = (props: { rooms: any[]; onDone: () => void; day?: string }) => (
+export const ScheduleLive = ({
+  ghost,
+  ...props
+}: {
+  rooms: any[];
+  onDone: () => void;
+  day?: string;
+  ghost?: boolean;
+}) => (
   <Modal
     label="Agendar aula"
+    ghost={ghost}
     icon={Radio}
     color="tone-4"
     hint="Uma turma ou várias; escolha um curso para juntar quem faz o mesmo."

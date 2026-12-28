@@ -6,26 +6,20 @@ import { useParams } from 'next/navigation';
 import { CSSProperties, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Circle,
   Download,
-  FileText,
+  FolderOpen,
   Maximize2,
   Minimize2,
+  Video,
 } from 'lucide-react';
 import { Me, api, useLoad } from '@/lib/api';
-import {
-  Empty,
-  Failure,
-  Form,
-  Loading,
-  PageHeader,
-  Panel,
-  Progress,
-  Shell,
-  Upload,
-} from '@/components/ui';
+import { FileChip } from '@/components/cards';
+import Switch from '@/components/switch';
+import { Crumbs, Empty, Failure, Form, Loading, Progress, Shell, Upload } from '@/components/ui';
 import { toast } from '@/components/toast';
 import Pdf from '@/components/pdf';
 import Select from '@/components/select';
@@ -51,6 +45,7 @@ function Lesson({ me }: { me: Me }) {
   if (!data) return error ? <Failure message={error} retry={reload} /> : <Loading count={1} />;
   const student = me.role === 'STUDENT';
   const completed = done || !!data.progress?.completed;
+  const solo = student && !data.videoUrl; // sem vídeo, o documento ocupa a aula
   const pdfs = data.materials.filter((m: any) => m.mimeType === 'application/pdf');
   const keep = (extra = {}) => {
     if (!student) return Promise.resolve();
@@ -65,62 +60,96 @@ function Lesson({ me }: { me: Me }) {
   const prev = at > 0 ? all[at - 1] : undefined,
     next = at >= 0 ? all[at + 1] : undefined;
   const fail = (e: Error) => toast(e.message, false);
+  const lessonDone = (l: any) => l.progress[0]?.completed || (l.id === id && done);
   return (
     <>
-      <PageHeader
-        crumbs={[
-          ['/cursos', 'Cursos'],
-          [`/cursos/${data.courseId}`, course.data?.title ?? 'Curso'],
-        ]}
-        title={data.title}
-        subtitle={at >= 0 ? `Aula ${at + 1} de ${all.length}` : undefined}
-      >
-        {student ? (
-          completed && (
-            <span className="pill ok">
-              <CheckCircle2 size={14} />
-              Concluída
-            </span>
-          )
-        ) : (
-          <span className={data.published ? 'pill ok' : 'pill'}>
-            {data.published ? 'Publicada' : 'Rascunho'}
-          </span>
-        )}
-      </PageHeader>
-      <div className="grid gap-5 items-start xl:grid-cols-[minmax(0,1fr)_19rem]">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 content-start">
-          {data.description && <p className="whitespace-pre-line">{data.description}</p>}
-          <div role="tablist" className="tabs">
-            {[
-              ['aula', 'Aula'],
-              ['materiais', `Materiais (${data.materials.length})`],
-              ...(me.role !== 'STUDENT' ? [['gerenciar', 'Vídeo e publicação']] : []),
-            ].map(([k, t]) => (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Crumbs
+          crumbs={[
+            ['/cursos', 'Cursos'],
+            [`/cursos/${data.courseId}`, course.data?.title ?? 'Curso'],
+          ]}
+          title={data.title}
+        />
+        <nav aria-label="Navegação entre aulas" className="flex gap-2 max-sm:w-full">
+          {prev && (
+            <Link
+              href={`/aulas/${prev.id}`}
+              className="btn ghost small max-sm:flex-1"
+              title={prev.title}
+              onClick={() => keep()}
+            >
+              <ChevronLeft size={17} />
+              Anterior
+            </Link>
+          )}
+          {next && (
+            <Link
+              href={`/aulas/${next.id}`}
+              className="btn ghost small max-sm:flex-1"
+              title={next.title}
+              onClick={() => keep()}
+            >
+              Próxima aula
+              <ChevronRight size={17} />
+            </Link>
+          )}
+        </nav>
+      </div>
+      <div className="grid gap-6 items-start xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 content-start">
+          <header className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              {at >= 0 && (
+                <p className="text-sm text-muted">
+                  Aula {at + 1} de {all.length}
+                </p>
+              )}
+              <h1 className="break-words">{data.title}</h1>
+            </div>
+            {student ? (
               <Button
-                key={k}
-                role="tab"
-                aria-selected={tab === k}
-                className="tab"
-                onClick={() => {
-                  keep();
-                  setTab(k);
+                className="btn"
+                disabled={completed}
+                onClick={async () => {
+                  try {
+                    await api(`lessons/${id}/progress`, 'PUT', {
+                      seconds: Math.floor(
+                        video.current?.currentTime ?? data.progress?.seconds ?? 0,
+                      ),
+                      completed: true,
+                    });
+                    setDone(true);
+                    toast('Aula concluída.');
+                    reload();
+                  } catch (e) {
+                    fail(e as Error);
+                  }
                 }}
               >
-                {t}
+                <CheckCircle2 size={18} />
+                {completed ? 'Aula concluída' : 'Marcar como concluída'}
               </Button>
-            ))}
-          </div>
-          <div className={tab === 'aula' ? 'grid gap-4' : 'hidden'}>
+            ) : (
+              <span className={data.published ? 'pill ok' : 'pill warn'}>
+                {data.published ? 'Publicada' : 'Rascunho'}
+              </span>
+            )}
+          </header>
+          <div className="grid gap-4">
             <div
               className="grid gap-4 2xl:grid-cols-[var(--cols)]"
               style={
                 {
-                  '--cols': wide || !pdfs.length ? '1fr' : `${split}fr ${100 - split}fr`,
+                  '--cols': wide || solo || !pdfs.length ? '1fr' : `${split}fr ${100 - split}fr`,
                 } as CSSProperties
               }
             >
-              <div className={wide ? 'hidden' : 'grid gap-2 content-start min-w-0'}>
+              <div
+                className={
+                  wide || (solo && pdfs.length) ? 'hidden' : 'grid gap-2 content-start min-w-0'
+                }
+              >
                 {data.videoUrl ? (
                   <>
                     <video
@@ -128,7 +157,7 @@ function Lesson({ me }: { me: Me }) {
                       src={data.videoUrl}
                       controls
                       playsInline
-                      className="w-full rounded-2xl bg-black"
+                      className="w-full aspect-video rounded-2xl bg-black"
                       onLoadedMetadata={e => {
                         e.currentTarget.currentTime = data.progress?.seconds ?? 0;
                       }}
@@ -158,6 +187,7 @@ function Lesson({ me }: { me: Me }) {
                   </>
                 ) : (
                   <Empty
+                    icon={Video}
                     action={
                       !student && (
                         <Button className="btn" onClick={() => setTab('gerenciar')}>
@@ -179,24 +209,26 @@ function Lesson({ me }: { me: Me }) {
                     onChange={v => setPick(Number(v))}
                     options={pdfs.map((m: any, i: number) => ({ value: String(i), label: m.name }))}
                   />
-                  <Button className="btn ghost" onClick={() => setWide(!wide)}>
-                    {wide ? (
-                      <>
-                        <Minimize2 size={18} />
-                        Mostrar o vídeo
-                      </>
-                    ) : (
-                      <>
-                        <Maximize2 size={18} />
-                        Expandir documento
-                      </>
-                    )}
-                  </Button>
+                  {!solo && (
+                    <Button className="btn ghost" onClick={() => setWide(!wide)}>
+                      {wide ? (
+                        <>
+                          <Minimize2 size={18} />
+                          Mostrar o vídeo
+                        </>
+                      ) : (
+                        <>
+                          <Maximize2 size={18} />
+                          Expandir documento
+                        </>
+                      )}
+                    </Button>
+                  )}
                   <Pdf url={pdfs[pick].url} />
                 </div>
               )}
             </div>
-            {pdfs.length > 0 && !wide && (
+            {pdfs.length > 0 && !wide && !solo && (
               <label className="hidden 2xl:flex items-center gap-2 text-sm text-muted">
                 Largura do vídeo{' '}
                 <input
@@ -209,50 +241,25 @@ function Lesson({ me }: { me: Me }) {
                 />
               </label>
             )}
-            <nav aria-label="Navegação entre aulas" className="flex flex-wrap items-center gap-3">
-              {prev && (
-                <Link href={`/aulas/${prev.id}`} className="btn ghost" title={prev.title}>
-                  <ChevronLeft size={18} />
-                  Anterior
-                </Link>
-              )}
-              {student && (
-                <Button
-                  className="btn"
-                  disabled={completed}
-                  onClick={async () => {
-                    try {
-                      await api(`lessons/${id}/progress`, 'PUT', {
-                        seconds: Math.floor(
-                          video.current?.currentTime ?? data.progress?.seconds ?? 0,
-                        ),
-                        completed: true,
-                      });
-                      setDone(true);
-                      toast('Aula concluída.');
-                      reload();
-                    } catch (e) {
-                      fail(e as Error);
-                    }
-                  }}
-                >
-                  <CheckCircle2 size={18} />
-                  {completed ? 'Aula concluída' : 'Marcar como concluída'}
-                </Button>
-              )}
-              {next && (
-                <Link
-                  href={`/aulas/${next.id}`}
-                  className="btn ghost ml-auto"
-                  title={next.title}
-                  onClick={() => keep()}
-                >
-                  Próxima aula
-                  <ChevronRight size={18} />
-                </Link>
-              )}
-            </nav>
           </div>
+          <Switch
+            line
+            label="Sobre a aula"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'aula', label: 'Sobre a aula' },
+              { value: 'materiais', label: 'Materiais', count: data.materials.length },
+              ...(student ? [] : [{ value: 'gerenciar', label: 'Vídeo e publicação' }]),
+            ]}
+          />
+          {tab === 'aula' && (
+            <p
+              className={`whitespace-pre-line max-w-prose ${data.description ? '' : 'text-muted'}`}
+            >
+              {data.description || 'Esta aula não tem descrição.'}
+            </p>
+          )}
           {tab === 'materiais' && (
             <>
               {me.role !== 'STUDENT' && (
@@ -264,12 +271,12 @@ function Lesson({ me }: { me: Me }) {
                 />
               )}
               {data.materials.length === 0 ? (
-                <Empty>Esta aula ainda não tem materiais.</Empty>
+                <Empty icon={FolderOpen}>Esta aula ainda não tem materiais.</Empty>
               ) : (
-                <ul className="card !p-2">
+                <ul className="panel rows">
                   {data.materials.map((m: any) => (
                     <li key={m.id} className="row">
-                      <FileText size={20} className="flex-none text-primary" />
+                      <FileChip name={m.name} />
                       <a className="link mr-auto min-w-0 break-all" href={m.url} target="_blank">
                         {m.name}
                       </a>
@@ -283,7 +290,7 @@ function Lesson({ me }: { me: Me }) {
                       </a>
                       {!student && (
                         <Button
-                          className="btn danger"
+                          className="btn danger small"
                           aria-label={`Excluir ${m.name}`}
                           onClick={async () => {
                             if (
@@ -366,53 +373,60 @@ function Lesson({ me }: { me: Me }) {
           )}
         </div>
         {all.length > 0 && (
-          <Panel title="Conteúdo do curso">
-            {student && (
-              <div className="px-4 pt-3">
-                <Progress
-                  done={
-                    all.filter((l: any) => l.progress[0]?.completed || (l.id === id && done)).length
-                  }
-                  total={all.length}
-                />
-              </div>
-            )}
-            <div className="p-2 max-h-[70vh] overflow-y-auto">
-              {course.data.modules.map((m: any) => (
-                <div key={m.id}>
-                  <p className="px-3 pt-3 pb-1 text-xs font-semibold uppercase tracking-wider text-muted">
-                    {m.title}
-                  </p>
-                  {m.lessons.map((l: any) => (
-                    <Link
-                      key={l.id}
-                      href={`/aulas/${l.id}`}
-                      aria-current={l.id === id ? 'page' : undefined}
-                      className="row !justify-start"
-                      onClick={() => keep()}
-                    >
-                      {student &&
-                        (l.progress[0]?.completed || (l.id === id && done) ? (
-                          <CheckCircle2
-                            size={17}
-                            className="flex-none text-success"
-                            aria-label="Concluída"
-                          />
-                        ) : (
-                          <Circle
-                            size={17}
-                            className="flex-none text-muted"
-                            aria-label="Não concluída"
-                          />
-                        ))}
-                      <span className="min-w-0 mr-auto break-words">{l.title}</span>
-                      {!student && !l.published && <span className="pill">Rascunho</span>}
-                    </Link>
-                  ))}
-                </div>
+          <section className="panel overflow-hidden xl:sticky xl:top-22">
+            <div className="grid gap-3 px-5 py-4 border-b border-border">
+              <h2>Conteúdo do curso</h2>
+              {student && <Progress done={all.filter(lessonDone).length} total={all.length} />}
+            </div>
+            <div className="max-h-[70vh] overflow-y-auto">
+              {course.data.modules.map((m: any, n: number) => (
+                <details
+                  key={m.id}
+                  open={m.lessons.some((l: any) => l.id === id)}
+                  className="border-b border-border last:border-0"
+                >
+                  <summary className="flex items-center gap-3 px-5 py-3 hover:bg-card2">
+                    <span className="min-w-0 mr-auto">
+                      <span className="block text-xs text-muted">
+                        Módulo {n + 1}
+                        {student && ` · ${m.lessons.filter(lessonDone).length}/${m.lessons.length}`}
+                      </span>
+                      <b className="block break-words leading-snug">{m.title}</b>
+                    </span>
+                    <ChevronDown size={17} className="chevron flex-none text-muted" />
+                  </summary>
+                  <div className="px-2 pb-2">
+                    {m.lessons.map((l: any) => (
+                      <Link
+                        key={l.id}
+                        href={`/aulas/${l.id}`}
+                        aria-current={l.id === id ? 'page' : undefined}
+                        className="row !justify-start"
+                        onClick={() => keep()}
+                      >
+                        {student &&
+                          (lessonDone(l) ? (
+                            <CheckCircle2
+                              size={19}
+                              className="flex-none text-success"
+                              aria-label="Concluída"
+                            />
+                          ) : (
+                            <Circle
+                              size={19}
+                              className="flex-none text-muted"
+                              aria-label="Não concluída"
+                            />
+                          ))}
+                        <span className="min-w-0 mr-auto break-words leading-snug">{l.title}</span>
+                        {!student && !l.published && <span className="pill warn">Rascunho</span>}
+                      </Link>
+                    ))}
+                  </div>
+                </details>
               ))}
             </div>
-          </Panel>
+          </section>
         )}
       </div>
     </>

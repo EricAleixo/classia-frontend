@@ -14,7 +14,10 @@ export const lessonsOf = (course: any): any[] => course.modules.flatMap((m: any)
 export const doneOf = (course: any) =>
   lessonsOf(course).filter(l => l.progress[0]?.completed).length;
 
-export const tone = (id: string) => `tone-${[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % 6}`;
+// número fixo a partir do id, para cor e desenho não mudarem entre visitas
+export const seed = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+export const tone = (id: string) => `tone-${seed(id) % 6}`;
 
 export const initials = (s: string) =>
   s

@@ -15,7 +15,7 @@ type Props = {
   children: (close: () => void) => ReactNode;
 };
 
-// base de todos os modais: central, com faixa colorida de identificação ao lado do conteúdo
+// base de todos os modais: central, com cabeçalho fixo e rodapé de ações
 export default function Dialog({
   title,
   hint,
@@ -45,18 +45,13 @@ export default function Dialog({
         transition={{ type: 'spring', stiffness: 360, damping: 30 }}
         className="modal-box"
       >
-        <header className={`art ${color} modal-side`}>
-          <Icon
-            aria-hidden
-            className="absolute -right-8 -bottom-8 size-48 opacity-20 -rotate-12 max-md:size-32"
-            strokeWidth={1.25}
-          />
-          <span className="relative grid place-items-center size-12 flex-none rounded-2xl bg-white/20">
-            <Icon size={24} />
+        <header className="modal-side">
+          <span className={`chip ${color} size-11 rounded-xl`}>
+            <Icon size={21} />
           </span>
-          <div className="relative min-w-0">
-            <h2 className="!text-2xl break-words">{title}</h2>
-            {hint && <p className="text-sm mt-2 opacity-90 break-words">{hint}</p>}
+          <div className="min-w-0">
+            <h2 className="!text-xl break-words">{title}</h2>
+            {hint && <p className="text-sm text-muted break-words">{hint}</p>}
           </div>
         </header>
         <div className="modal-body">
@@ -65,7 +60,7 @@ export default function Dialog({
         <button
           type="button"
           aria-label="Fechar"
-          className="icon-btn absolute top-3 right-3"
+          className="icon-btn !absolute top-4 right-4"
           onClick={close}
         >
           <X size={19} />

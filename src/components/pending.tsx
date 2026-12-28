@@ -31,16 +31,16 @@ export function PendingRequests({
   if (!data?.length) return null;
   return (
     <Panel title="Aguardando aprovação">
-      <ul className="p-2">
+      <ul className="rows">
         {data.map(r => (
           <li key={r.classroomId} className="row flex-wrap">
             <span className="mr-auto min-w-0">
               <b className="block break-words">{r.name}</b>
               <span className="block text-sm text-muted">Professor(a): {r.teacher}</span>
             </span>
-            <span className="pill">Pendente</span>
+            <span className="pill warn">Pendente</span>
             <Button
-              className="btn ghost"
+              className="btn ghost small"
               aria-label={`Cancelar pedido para ${r.name}`}
               onClick={() =>
                 api(`classrooms/${r.classroomId}/request`, 'DELETE').then(reload, e =>

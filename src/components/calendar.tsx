@@ -35,7 +35,10 @@ export function MonthGrid({
   return (
     <div className="grid gap-2 min-w-0">
       <div className="flex items-center gap-2">
-        <b className={`mr-auto first-letter:uppercase ${big ? 'text-xl' : ''}`} aria-live="polite">
+        <b
+          className={`mr-auto first-letter:uppercase font-display ${big ? 'text-xl' : ''}`}
+          aria-live="polite"
+        >
           {title}
         </b>
         {big && (
@@ -56,7 +59,7 @@ export function MonthGrid({
           <ChevronRight size={18} />
         </Button>
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold uppercase tracking-wider text-muted">
+      <div className="grid grid-cols-7 gap-1 text-center text-sm font-semibold text-muted">
         {week.map(d => (
           <span key={d}>{d}</span>
         ))}
@@ -79,16 +82,15 @@ export function MonthGrid({
               <motion.button
                 type="button"
                 key={k}
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.94 }}
+                whileTap={{ scale: 0.97 }}
                 onClick={() => onSelect(k)}
                 aria-pressed={on}
                 aria-current={k === today ? 'date' : undefined}
                 aria-label={`${d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}${info ? `, ${info.label}` : ''}`}
-                className={`min-w-0 cursor-pointer rounded-xl border text-left ${big ? 'h-16 lg:h-28 p-1.5 flex flex-col gap-1' : 'h-9 grid place-items-center text-sm'} ${on ? 'border-primary bg-secondary' : 'border-transparent hover:border-border bg-card2'} ${out ? 'opacity-40' : ''}`}
+                className={`min-w-0 cursor-pointer rounded-lg border text-left ${big ? 'h-16 lg:h-28 p-1.5 flex flex-col gap-1' : 'h-9 grid place-items-center text-sm'} ${on ? 'border-primary bg-secondary' : 'border-transparent hover:border-border bg-card2'} ${out ? 'opacity-45' : ''}`}
               >
                 <span
-                  className={`inline-grid place-items-center text-sm font-semibold ${k === today ? 'size-6 rounded-full bg-[#7652C8] text-white' : ''}`}
+                  className={`inline-grid place-items-center text-sm font-semibold ${k === today ? 'size-6 rounded-full bg-solid text-white' : ''}`}
                 >
                   {d.getDate()}
                 </span>

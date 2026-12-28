@@ -56,7 +56,7 @@ export default function VideoPicker({ file, onFile }: { file?: File; onFile: (f?
             take(e.dataTransfer.files[0]);
           }}
         >
-          <span className="art tone-0 grid place-items-center size-14 rounded-2xl">
+          <span className="chip tone-0 grid place-items-center size-14 rounded-2xl">
             <UploadCloud size={28} />
           </span>
           <b>Arraste o vídeo aqui</b>

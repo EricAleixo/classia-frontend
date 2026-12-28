@@ -1,8 +1,11 @@
 'use client';
 import Link from 'next/link';
+import { useState } from 'react';
+import { ClipboardList } from 'lucide-react';
 import { Me, useLoad } from '@/lib/api';
 import { NewActivity } from '@/components/actions';
-import { ActivityCards } from '@/components/cards';
+import { ActivityList } from '@/components/cards';
+import Switch from '@/components/switch';
 import { Empty, Failure, Loading, PageHeader, Shell } from '@/components/ui';
 
 export default function Page() {
@@ -18,6 +21,49 @@ function List({ me }: { me: Me }) {
   const create = teacher && can && (
     <NewActivity rooms={rooms.data ?? []} courses={courses.data ?? []} onDone={activities.reload} />
   );
+  const [view, setView] = useState('todas');
+  const all = activities.data ?? [];
+  const late = (a: any) => !!a.dueAt && +new Date(a.dueAt) < Date.now();
+  const groups: [string, string, any[], string][] = [
+    ['todas', 'Todas', all, ''],
+    ...((teacher
+      ? [
+          [
+            'avaliar',
+            'Para avaliar',
+            all.filter(a => a.sent > a.graded),
+            'Nenhuma entrega esperando nota.',
+          ],
+          ['abertas', 'No prazo', all.filter(a => !late(a)), 'Nenhuma atividade no prazo.'],
+          [
+            'encerradas',
+            'Prazo encerrado',
+            all.filter(late),
+            'Nenhuma atividade com prazo encerrado.',
+          ],
+        ]
+      : [
+          [
+            'entregar',
+            'A entregar',
+            all.filter(a => !a.submittedAt || a.returned),
+            'Você não tem nada para entregar.',
+          ],
+          [
+            'enviadas',
+            'Enviadas',
+            all.filter(a => a.submittedAt && !a.returned && a.grade === null),
+            'Nenhuma entrega esperando correção.',
+          ],
+          [
+            'avaliadas',
+            'Avaliadas',
+            all.filter(a => a.grade !== null && !a.returned),
+            'Suas notas aparecem aqui.',
+          ],
+        ]) as [string, string, any[], string][]),
+  ];
+  const [, , shown, empty] = groups.find(([k]) => k === view)!;
   return (
     <>
       <PageHeader
@@ -33,7 +79,7 @@ function List({ me }: { me: Me }) {
       ) : !activities.data ? (
         <Loading />
       ) : activities.data.length === 0 ? (
-        <Empty action={create}>
+        <Empty action={create} icon={ClipboardList}>
           {!teacher ? (
             'Nenhuma atividade por enquanto.'
           ) : can ? (
@@ -49,7 +95,20 @@ function List({ me }: { me: Me }) {
           )}
         </Empty>
       ) : (
-        <ActivityCards activities={activities.data} teacher={teacher} />
+        <>
+          <Switch
+            line
+            label="Situação das atividades"
+            value={view}
+            onChange={setView}
+            options={groups.map(([value, label, list]) => ({ value, label, count: list.length }))}
+          />
+          {shown.length ? (
+            <ActivityList activities={shown} teacher={teacher} />
+          ) : (
+            <Empty icon={ClipboardList}>{empty}</Empty>
+          )}
+        </>
       )}
     </>
   );

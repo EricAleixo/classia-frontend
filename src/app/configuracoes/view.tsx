@@ -11,8 +11,8 @@ export default function Page() {
 }
 
 function SettingsPage() {
-  const light = usePref('tema') === 'light';
-  const pinned = usePref('menu-fixo') === '1';
+  const dark = usePref('tema') === 'dark';
+  const rail = usePref('menu-recolhido') === '1';
   const still = usePref('sem-animacao') === '1';
   return (
     <>
@@ -26,25 +26,28 @@ function SettingsPage() {
             <div className="grid grid-cols-2 gap-3" role="group" aria-label="Tema">
               {(
                 [
-                  ['', 'Escuro', Moon, '#0D0917', '#1E1635'],
-                  ['light', 'Claro', Sun, '#F1EEF9', '#FFFFFF'],
+                  ['light', 'Claro', Sun, '#f3f6f4', '#ffffff'],
+                  ['dark', 'Escuro', Moon, '#0b1411', '#1a2c25'],
                 ] as const
               ).map(([v, label, Icon, bg, card]) => {
-                const on = (v === 'light') === light;
+                const on = (v === 'dark') === dark;
                 return (
                   <Button
                     key={label}
                     aria-pressed={on}
-                    onClick={() => setPref('tema', v || 'dark')}
-                    className={`cursor-pointer rounded-2xl border-2 p-3 grid gap-2 text-left ${on ? 'border-primary' : 'border-border'}`}
+                    onClick={() => setPref('tema', v)}
+                    className={`cursor-pointer rounded-xl border-2 p-3 grid gap-2 text-left ${on ? 'border-primary' : 'border-border'}`}
                   >
                     <span
                       aria-hidden
-                      className="block h-20 rounded-xl p-2"
+                      className="flex h-24 rounded-lg overflow-hidden border border-border"
                       style={{ background: bg }}
                     >
-                      <span className="block h-3 w-1/2 rounded-full bg-[#7652C8]" />
-                      <span className="block mt-2 h-10 rounded-lg" style={{ background: card }} />
+                      <span className="w-1/5 bg-[#0f3b30]" />
+                      <span className="flex-1 grid gap-1.5 content-center p-2.5">
+                        <span className="block h-2 w-1/2 rounded-full bg-[#1f8a6a]" />
+                        <span className="block h-9 rounded-md" style={{ background: card }} />
+                      </span>
                     </span>
                     <span className="flex items-center gap-2 font-semibold">
                       <Icon size={17} />
@@ -55,12 +58,12 @@ function SettingsPage() {
               })}
             </div>
             <label className="switch">
-              Manter o menu lateral sempre aberto
+              Recolher o menu lateral (só ícones)
               <input
                 type="checkbox"
                 role="switch"
-                checked={pinned}
-                onChange={e => setPref('menu-fixo', e.target.checked ? '1' : '')}
+                checked={rail}
+                onChange={e => setPref('menu-recolhido', e.target.checked ? '1' : '')}
               />
             </label>
             <label className="switch">
@@ -78,6 +81,7 @@ function SettingsPage() {
           <Panel title="Alterar senha">
             <div className="panel-body">
               <Form
+                compact
                 submit="Alterar senha"
                 done="Senha alterada."
                 onSubmit={async d => {

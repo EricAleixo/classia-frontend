@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { Users } from 'lucide-react';
 import { Me, useLoad } from '@/lib/api';
 import { JoinClassroom, NewClassroom } from '@/components/actions';
 import { ClassroomCards } from '@/components/cards';
@@ -33,7 +34,7 @@ function List({ me }: { me: Me }) {
       ) : !rooms.data ? (
         <Loading />
       ) : rooms.data.length === 0 ? (
-        <Empty action={action}>
+        <Empty action={action} icon={Users}>
           {teacher
             ? 'Crie sua primeira turma e compartilhe o código com os alunos.'
             : 'Peça o código ao seu professor para entrar na turma.'}
